@@ -3,9 +3,9 @@
 A collection of agent systems I've built and use in my own life.
 
 Each agent is a self-contained folder you open with your coding agent of choice.
-- Skills currently packaged to work directly with Claude Code
+- Some agents are packaged for Claude Code; newer agents may include Codex-native `AGENTS.md` workflows.
 
-The agent's skills and commands guide you through the task step by step. 
+The agent's local instructions, skills, commands, or workflows guide you through the task step by step.
 
 Use more compute.
 
@@ -15,10 +15,11 @@ Use more compute.
 |-------|-------------|
 | [tax-prep](tax-prep/) | Organize your self-employment finances for tax season |
 | [password-organizer](password-organizer/) | Sort a 1Password export into separate vault-specific CSVs |
+| [transition-to-mercury](transition-to-mercury/) | Find services charging old cards and build a billing-update checklist for a bank transition |
 
 ## Prerequisites
 
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed and configured
+- A coding agent such as Codex or [Claude Code](https://docs.anthropic.com/en/docs/claude-code), depending on the agent folder
 
 ## Getting Started
 
@@ -34,7 +35,9 @@ cd tax-prep
 claude
 ```
 
-Or copy the `.claude/` folder from the agent into whatever directory you want to work from — no need to move your files in.
+For Codex-native agents, open the folder in Codex and follow the local `AGENTS.md`.
+
+For Claude-packaged agents, you can copy the `.claude/` folder from the agent into whatever directory you want to work from — no need to move your files in.
 
 Each agent's README has detailed setup and usage instructions.
 

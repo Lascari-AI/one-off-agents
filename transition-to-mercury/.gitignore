@@ -1,0 +1,10 @@
+# Session working files may contain sensitive financial data
+data/*
+!data/.gitkeep
+*/source-statements/
+*/working/
+*/output/
+
+# Python
+__pycache__/
+*.pyc
