@@ -37,3 +37,4 @@ python3 scripts/package_outputs.py \
 - Packaging is deterministic from reviewed JSON.
 - If packaging fails, fix the reviewed JSON structure and rerun.
 - Output markdown only. Do not create CSV, spreadsheet, or JSON summary deliverables.
+- Each service row should include a `Done` checkbox column so the user can mark completed billing updates directly in the markdown file.

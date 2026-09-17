@@ -101,15 +101,15 @@ The final checklists are grouped by business/personal, then by expense category:
 ```markdown
 ## Fixed Expenses
 
-| Service | Old Card/Account | Merchant Seen | Frequency | Last Charge | Amount Range | Update Link | Status | Notes |
-|---------|------------------|---------------|-----------|-------------|--------------|-------------|--------|-------|
-| Office Rent | Bank of America Visa 1234 | LANDLORD PORTAL | Monthly | 2026-04-01 | USD 2,500.00 | Needs manual lookup | needs_update | Business fixed expense |
+| Done | Service | Old Card/Account | Merchant Seen | Frequency | Last Charge | Amount Range | Update Link | Status | Notes |
+|------|---------|------------------|---------------|-----------|-------------|--------------|-------------|--------|-------|
+| [ ] | Office Rent | Bank of America Visa 1234 | LANDLORD PORTAL | Monthly | 2026-04-01 | USD 2,500.00 | Needs manual lookup | needs_update | Business fixed expense |
 
 ## Utilities
 
-| Service | Old Card/Account | Merchant Seen | Frequency | Last Charge | Amount Range | Update Link | Status | Notes |
-|---------|------------------|---------------|-----------|-------------|--------------|-------------|--------|-------|
-| Verizon | Bank of America Visa 1234 | VERIZON WIRELESS | Monthly | 2026-04-08 | USD 95.00 | https://secure.verizon.com/vzauth/UI/Login | needs_update | Link source verified during review |
+| Done | Service | Old Card/Account | Merchant Seen | Frequency | Last Charge | Amount Range | Update Link | Status | Notes |
+|------|---------|------------------|---------------|-----------|-------------|--------------|-------------|--------|-------|
+| [ ] | Verizon | Bank of America Visa 1234 | VERIZON WIRELESS | Monthly | 2026-04-08 | USD 95.00 | https://secure.verizon.com/vzauth/UI/Login | needs_update | Link source verified during review |
 ```
 
 ## Tips

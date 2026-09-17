@@ -80,8 +80,8 @@ def write_scope_markdown(scope, services, output):
 
     for category in ordered_categories:
         lines.extend([f"## {category}", ""])
-        lines.append("| Service | Old Card/Account | Merchant Seen | Frequency | Last Charge | Amount Range | Update Link | Status | Notes |")
-        lines.append("|---------|------------------|---------------|-----------|-------------|--------------|-------------|--------|-------|")
+        lines.append("| Done | Service | Old Card/Account | Merchant Seen | Frequency | Last Charge | Amount Range | Update Link | Status | Notes |")
+        lines.append("|------|---------|------------------|---------------|-----------|-------------|--------------|-------------|--------|-------|")
         for service in sorted(categorized[category], key=lambda item: (item.get("status", ""), item.get("service_name", ""))):
             examples = service.get("merchant_examples") or []
             if isinstance(examples, list):
@@ -95,7 +95,7 @@ def write_scope_markdown(scope, services, output):
             if link_source:
                 notes = f"{notes} Link source: {link_source}".strip()
             lines.append(
-                "| {service} | {account} | {merchant} | {frequency} | {last_charge} | {amount} | {link} | {status} | {notes} |".format(
+                "| [ ] | {service} | {account} | {merchant} | {frequency} | {last_charge} | {amount} | {link} | {status} | {notes} |".format(
                     service=service.get("service_name", ""),
                     account=service.get("account_label", ""),
                     merchant=str(examples).replace("|", "/"),
