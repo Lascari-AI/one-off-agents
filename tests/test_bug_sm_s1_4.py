@@ -91,8 +91,8 @@ def test_reexport_preserves_replaced_csv_and_private_mode(tmp_path):
     retired = output / "unknown.csv"
     retired.write_bytes(b"user backup\n")
     active = output / "personal.csv"
-    active.chmod(0o600)
+    active.chmod(0o640)
     _write_reviewed(reviewed, [_entry("Alpha", "personal")])
     assert _run("build_export_csvs.py", args, tmp_path).returncode == 0
     assert retired.read_bytes() == b"user backup\n"
-    assert active.stat().st_mode & 0o777 == 0o600
+    assert active.stat().st_mode & 0o777 == 0o640

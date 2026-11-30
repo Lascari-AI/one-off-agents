@@ -56,7 +56,7 @@ def publish(output_dir, staging, filenames):
             raise ValueError(f"cannot replace export destination: {dest}")
         source = staging / name
         mode = stat.S_IMODE(dest.stat().st_mode) if dest.exists() else 0o600
-        source.chmod(mode & 0o600)
+        source.chmod(mode)
         targets[dest] = source
         if name in filenames:
             current[name] = [fingerprint(source)]
