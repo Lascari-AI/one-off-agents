@@ -49,8 +49,6 @@ def parse_intake(intake_path: Path) -> dict:
         "client_domains": [],
         "vault_categories": [],
         "user_rules": [],
-        "email_to_vault": {},
-        "domain_to_vault": {},
     }
 
     # Parse vault categories table
@@ -105,42 +103,22 @@ def parse_intake(intake_path: Path) -> dict:
                 "vault": match.group(2).strip(),
             })
 
-    # Build email→vault mapping
-    # Determine vault keys for personal/business/clients by finding
-    # vault categories that match those concepts
-    vault_keys = {vc["key"]: vc for vc in data["vault_categories"]}
-
-    for email in data["personal_emails"]:
-        # Find a vault key that matches "personal"
-        for key in vault_keys:
-            if "personal" in key.lower():
-                data["email_to_vault"][email] = key
-                break
-
-    for email in data["business_emails"]:
-        for key in vault_keys:
-            if "business" in key.lower():
-                data["email_to_vault"][email] = key
-                break
-
-    for email in data["client_emails"]:
-        for key in vault_keys:
-            if "client" in key.lower():
-                data["email_to_vault"][email] = key
-                break
-
-    # Build domain→vault mapping
-    for domain in data["business_domains"]:
-        for key in vault_keys:
-            if "business" in key.lower():
-                data["domain_to_vault"][domain] = key
-                break
-
-    for domain in data["client_domains"]:
-        for key in vault_keys:
-            if "client" in key.lower():
-                data["domain_to_vault"][domain] = key
-                break
+    vault_keys = [category["key"] for category in data["vault_categories"]]
+    # Preserve intake order for distinct keys and every assignment to a repeated key.
+    for kind, groups in (
+        ("email", ("personal", "business", "client")),
+        ("domain", ("business", "client")),
+    ):
+        assignments = {}
+        for group in groups:
+            vault = next((key for key in vault_keys if group in key.lower()), None)
+            if vault:
+                for value in data[f"{group}_{kind}s"]:
+                    assignments.setdefault(value, []).append(vault)
+        data[f"{kind}_vault_candidates"] = assignments
+        data[f"{kind}_to_vault"] = {
+            value: candidates[-1] for value, candidates in assignments.items()
+        }
 
     return data
 
@@ -155,31 +133,35 @@ def extract_hostname(address: str) -> str:
         return ""
 
 
-def match_domain(entry_domain: str, known_domains: dict) -> str | None:
-    """Check if entry domain matches any known domain (including subdomains)."""
+def matching_domain_vaults(entry_domain: str, known_domains: dict[str, list[str]]) -> list[str]:
+    """Return every matching vault, with the selected domain vault first."""
     host = extract_hostname(entry_domain)
     if not host:
-        return None
-    for domain, vault in known_domains.items():
-        if host == domain or host.endswith("." + domain):
-            return vault
-    return None
+        return []
+    # Use the last assignment of the first matching domain, as with a dict overwrite.
+    return [
+        vault
+        for domain, vaults in known_domains.items()
+        if host == domain or host.endswith("." + domain)
+        for vault in reversed(vaults)
+    ]
 
 
-def apply_user_rules(entry: dict, user_rules: list) -> str | None:
-    """Check if entry matches any user-defined rules."""
+def matching_user_rule_vaults(entry: dict, user_rules: list) -> list[str]:
+    """Return the targets of matching user-defined rules in rule order."""
     original = entry.get("original_row", {})
     title = csv_columns.first_nonempty_column(original, csv_columns.TITLE_COLUMNS).lower()
     url = csv_columns.first_nonempty_column(original, csv_columns.URL_COLUMNS).lower()
     username = csv_columns.first_nonempty_column(original, csv_columns.USERNAME_COLUMNS).lower()
     domain = entry.get("_parsed_domain", "").lower()
 
+    vaults = []
     for rule in user_rules:
         pattern = rule["pattern"]
         # Check if pattern matches title, url, username, or domain
         if pattern in title or pattern in url or pattern in username or pattern in domain:
-            return rule["vault"]
-    return None
+            vaults.append(rule["vault"])
+    return vaults
 
 
 def main():
@@ -205,34 +187,34 @@ def main():
     method_counts = {}
 
     for entry in entries:
+        vault = None
         method = None
-        flag = None
 
         # Priority 1: User-defined rules
-        vault = apply_user_rules(entry, intake_data["user_rules"])
-        if vault:
+        candidates = matching_user_rule_vaults(entry, intake_data["user_rules"])
+        if candidates:
+            vault = candidates[0]
             method = "rule:user-defined"
         else:
             email = entry.get("_parsed_email", "").lower()
             domain = entry.get("_parsed_domain", "")
-            email_vault = intake_data["email_to_vault"].get(email)
-            domain_vault = match_domain(domain, intake_data["domain_to_vault"])
+            email_vaults = intake_data["email_vault_candidates"].get(email, [])
+            domain_vaults = matching_domain_vaults(domain, intake_data["domain_vault_candidates"])
+            candidates = email_vaults + domain_vaults
 
             # Priority 2: Email match
-            if email_vault:
-                vault = email_vault
+            if email_vaults:
+                vault = email_vaults[-1]
                 method = "rule:email-match"
-                if domain_vault and domain_vault != email_vault:
-                    flag = "ambiguous"
             # Priority 3: Domain match
-            elif domain_vault:
-                vault = domain_vault
+            elif domain_vaults:
+                vault = domain_vaults[0]
                 method = "rule:domain-match"
 
         entry["vault"] = vault
         entry["method"] = method
         entry["confidence"] = "high" if vault else None
-        entry["flag"] = flag
+        entry["flag"] = "ambiguous" if any(candidate != vault for candidate in candidates) else None
         entry["notes"] = None
 
         if vault:

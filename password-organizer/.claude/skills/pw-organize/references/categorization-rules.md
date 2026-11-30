@@ -1,11 +1,11 @@
 # Categorization Rules
 
-Rules are applied in priority order. The first matching rule wins.
+Rules are applied in priority order. An ambiguity flag keeps the selected vault and marks the entry for review.
 
 ## Rule Priority
 
 1. **User-defined explicit rules** (from intake Section 4)
-   - Exact matches the user specified during interview
+   - Match the rule phrase anywhere in the title, URL, username, or parsed domain
    - Example: "Anything from clientdomain.com → Clients"
    - These override all other rules
 
@@ -38,14 +38,14 @@ Rules are applied in priority order. The first matching rule wins.
 
 ### Domain Matching
 - Extract domain from the Url field
-- Normalize: lowercase, strip www., strip trailing paths
+- Compare the hostname without the port
 - Compare against known business/client domains
 - Subdomain matching: `admin.clientdomain.com` matches `clientdomain.com`
 
 ### Conflict Resolution
-- If email says "personal" but domain says "business" → flag as ambiguous
-- If multiple rules match different vaults → flag as ambiguous
-- User-defined rules always win over email/domain rules
+- If explicit rules match, use the first target as written. Flag `ambiguous` if another matching explicit rule targets a different vault.
+- If no explicit rule matches, use the matching email or the first matching domain. Flag `ambiguous` if any email or domain match targets a different vault.
+- Compare every assignment when a value repeats. The last assignment supplies its vault in personal, business, then client order.
 
 ## Entry Structure After Categorization
 
