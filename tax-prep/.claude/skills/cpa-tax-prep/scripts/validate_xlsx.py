@@ -79,11 +79,26 @@ def validate_income(wb, data, errors):
         })
     checks += 1
 
+    interest_header = None
+    source_header = ws.max_row + 1
+    first_section_row = layout.FIRST_DATA_ROW + len(monthly) + 1
+    for r in range(first_section_row, ws.max_row + 1):
+        # An income source can have the same name as a section heading.
+        if cell_val(ws, r, 2) is not None:
+            continue
+        label = cell_val(ws, r, 1)
+        if label == layout.INTEREST_INCOME_LABEL:
+            interest_header = r
+        elif label == layout.INCOME_BY_SOURCE_LABEL:
+            source_header = r
+            break
+
     # Check interest
+    interest_rows = range(interest_header + 1, source_header) if interest_header else range(0)
     interest = data["income"].get("interest", [])
     for i, item in enumerate(interest):
         found = False
-        for r in range(1, ws.max_row + 1):
+        for r in interest_rows:
             if cell_val(ws, r, 1) == item["source"]:
                 actual = cell_val(ws, r, 2)
                 if not approx_eq(item["amount"], actual):
@@ -102,11 +117,12 @@ def validate_income(wb, data, errors):
             })
         checks += 1
 
-    # Check by_source
+    # Check by_source, below the heading and column headers.
+    source_rows = range(source_header + 2, ws.max_row + 1)
     by_source = data["income"].get("by_source", [])
     for i, item in enumerate(by_source):
         found = False
-        for r in range(1, ws.max_row + 1):
+        for r in source_rows:
             if cell_val(ws, r, 1) == item["source"]:
                 actual = cell_val(ws, r, 2)
                 if not approx_eq(item["annual_total"], actual):
@@ -402,12 +418,20 @@ def validate_estimated_taxes(wb, data, errors):
     payments = est.get("payments", [])
     for i, item in enumerate(payments):
         r = layout.FIRST_DATA_ROW + i
+        # Check the payment identity (authority and quarter) and amount.
         actual_auth = cell_val(ws, r, 1)
         if actual_auth != item["authority"]:
             errors.append({
                 "tab": "Estimated Taxes", "cell": f"A{r}",
                 "field": f"payments[{i}].authority",
                 "expected": item["authority"], "actual": actual_auth
+            })
+        actual_quarter = cell_val(ws, r, 2)
+        if actual_quarter != item["quarter"]:
+            errors.append({
+                "tab": "Estimated Taxes", "cell": f"B{r}",
+                "field": f"payments[{i}].quarter",
+                "expected": item["quarter"], "actual": actual_quarter
             })
         checks += 1
 
@@ -422,11 +446,18 @@ def validate_estimated_taxes(wb, data, errors):
 
     # Validate prior-year payments — match by date AND amount to handle same-date entries
     prior = est.get("prior_year_payments", [])
+    prior_rows = range(0)
+    if prior:
+        for r in range(layout.FIRST_DATA_ROW + len(payments), ws.max_row):
+            if (cell_val(ws, r, 1) == layout.PRIOR_YEAR_PAYMENTS_LABEL
+                    and cell_val(ws, r + 1, 3) == layout.TAX_DATE_PAID_HEADER):
+                prior_rows = range(r + 2, ws.max_row + 1)
+                break
     prior_matched_rows = set()
     for i, item in enumerate(prior):
         found = False
         # First try exact match on date + amount
-        for r in range(1, ws.max_row + 1):
+        for r in prior_rows:
             if r in prior_matched_rows:
                 continue
             if cell_val(ws, r, 3) == item["date_paid"]:
@@ -437,7 +468,7 @@ def validate_estimated_taxes(wb, data, errors):
                     break
         if not found:
             # Fall back to date-only match
-            for r in range(1, ws.max_row + 1):
+            for r in prior_rows:
                 if r in prior_matched_rows:
                     continue
                 if cell_val(ws, r, 3) == item["date_paid"]:
