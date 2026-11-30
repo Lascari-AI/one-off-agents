@@ -274,7 +274,11 @@ def validate_personal_deductions(wb, data, errors):
         monthly = item.get("monthly_amount")
         if monthly is not None:
             actual_monthly = cell_val(ws, r, 3)
-            if not approx_eq(monthly, actual_monthly):
+            if isinstance(monthly, str):
+                monthly_matches = monthly == actual_monthly
+            else:
+                monthly_matches = approx_eq(monthly, actual_monthly)
+            if not monthly_matches:
                 errors.append({
                     "tab": "Personal Deductions", "cell": f"C{r}",
                     "field": f"[{i}].monthly_amount",

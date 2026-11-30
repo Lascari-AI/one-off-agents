@@ -230,7 +230,7 @@ Array of deduction objects.
 |-------|------|----------|-------------|
 | `type` | string | yes | Deduction type (Rent, Utilities, Health Insurance, etc.) |
 | `vendor` | string | yes | Vendor/payee |
-| `monthly_amount` | number or null | no | Monthly amount if recurring. Omit if not applicable. |
+| `monthly_amount` | number, string, or null | no | Monthly amount if recurring. Use a string only when the amount varied. Omit if not applicable. |
 | `annual_total` | number | yes | Annual total |
 | `payment_method` | string | yes | How it was paid |
 | `notes` | string | no | Additional notes |
