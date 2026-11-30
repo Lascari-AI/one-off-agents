@@ -39,8 +39,8 @@ def proc_dict(proc):
     return {"returncode": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr}
 
 
-def run_session(tmp_path):
-    """Run parse -> apply -> review -> build in tmp_path/s. Return the steps."""
+@pytest.fixture
+def session(tmp_path):
     s = tmp_path / "s"
     (s / "source-files").mkdir(parents=True)
     (s / "working").mkdir()
@@ -51,10 +51,25 @@ def run_session(tmp_path):
     steps = {}
     steps["parse"] = run_script(PARSE, "--source-dir", "s/source-files",
                                 "--output", "s/working/parsed_entries.json", cwd=tmp_path)
-    steps["apply"] = run_script(APPLY, "--entries", "s/working/parsed_entries.json",
+    steps["dir"] = s
+    steps["tmp"] = tmp_path
+    return steps
+
+
+@pytest.fixture
+def ruled_session(session):
+    tmp_path = session["tmp"]
+    session["apply"] = run_script(APPLY, "--entries", "s/working/parsed_entries.json",
                                 "--intake", "s/working/intake.md",
                                 "--output", "s/working/rules_result.json", cwd=tmp_path)
 
+    return session
+
+
+@pytest.fixture
+def export_session(ruled_session):
+    s = ruled_session["dir"]
+    tmp_path = ruled_session["tmp"]
     reviewed = json.loads((s / "working" / "rules_result.json").read_text(encoding="utf-8"))
     for entry in reviewed["entries"]:
         title = entry["original_row"]["Title"]
@@ -63,16 +78,9 @@ def run_session(tmp_path):
     (s / "working" / "reviewed.json").write_text(
         json.dumps(reviewed, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    steps["build"] = run_script(BUILD, "--reviewed", "s/working/reviewed.json",
+    ruled_session["build"] = run_script(BUILD, "--reviewed", "s/working/reviewed.json",
                                 "--output-dir", "s/output", cwd=tmp_path)
-    steps["dir"] = s
-    steps["tmp"] = tmp_path
-    return steps
-
-
-@pytest.fixture
-def session(tmp_path):
-    return run_session(tmp_path)
+    return ruled_session
 
 
 def test_init_session(tmp_path):
@@ -108,28 +116,28 @@ def test_parse_csv(session):
     assert_snapshot("pw_parse", {"proc": proc_dict(session["parse"]), "parsed": parsed})
 
 
-def test_apply_rules(session):
-    result = json.loads((session["dir"] / "working" / "rules_result.json").read_text())
-    assert_snapshot("pw_apply", {"proc": proc_dict(session["apply"]), "rules_result": result})
+def test_apply_rules(ruled_session):
+    result = json.loads((ruled_session["dir"] / "working" / "rules_result.json").read_text())
+    assert_snapshot("pw_apply", {"proc": proc_dict(ruled_session["apply"]), "rules_result": result})
 
 
-def test_build_export_csvs(session):
-    out = session["dir"] / "output"
+def test_build_export_csvs(export_session):
+    out = export_session["dir"] / "output"
     files = {p.name: p.read_bytes().decode("utf-8") for p in sorted(out.iterdir())}
     gen = re.compile(r"^> \*\*Generated\*\*: \d{4}-\d{2}-\d{2} \d{2}:\d{2}$", re.M)
     assert len(gen.findall(files["summary.md"])) == 1
     files["summary.md"] = gen.sub("> **Generated**: <DATE>", files["summary.md"])
-    assert_snapshot("pw_build", {"proc": proc_dict(session["build"]), "files": files})
+    assert_snapshot("pw_build", {"proc": proc_dict(export_session["build"]), "files": files})
 
 
-def test_validate_export_pass(session):
+def test_validate_export_pass(export_session):
     proc = run_script(VALIDATE, "--reviewed", "s/working/reviewed.json",
-                      "--output-dir", "s/output", cwd=session["tmp"])
+                      "--output-dir", "s/output", cwd=export_session["tmp"])
     assert_snapshot("pw_validate_pass", proc_dict(proc))
 
 
-def test_validate_export_missing_csv(session):
-    (session["dir"] / "output" / "clients.csv").unlink()
+def test_validate_export_missing_csv(export_session):
+    (export_session["dir"] / "output" / "clients.csv").unlink()
     proc = run_script(VALIDATE, "--reviewed", "s/working/reviewed.json",
-                      "--output-dir", "s/output", cwd=session["tmp"])
+                      "--output-dir", "s/output", cwd=export_session["tmp"])
     assert_snapshot("pw_validate_missing", proc_dict(proc))
