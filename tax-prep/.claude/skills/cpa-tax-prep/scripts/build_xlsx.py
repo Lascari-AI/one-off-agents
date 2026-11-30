@@ -178,7 +178,7 @@ def build_income_tab(wb, data):
     interest_start = total_row + 2
     interest_items = income.get("interest", [])
     if interest_items:
-        ws.cell(row=interest_start, column=1, value="Interest Income").font = BOLD_SECTION
+        ws.cell(row=interest_start, column=1, value=layout.INTEREST_INCOME_LABEL).font = BOLD_SECTION
         for i, item in enumerate(interest_items):
             r = interest_start + 1 + i
             ws.cell(row=r, column=1, value=item["source"])
@@ -191,7 +191,7 @@ def build_income_tab(wb, data):
     source_start = interest_total_row + 1
     by_source = income.get("by_source", [])
     if by_source:
-        ws.cell(row=source_start, column=1, value="Income by Source").font = BOLD_SECTION
+        ws.cell(row=source_start, column=1, value=layout.INCOME_BY_SOURCE_LABEL).font = BOLD_SECTION
         header_row(ws, source_start + 1, ["Source", "Annual Total", ""])
         for i, item in enumerate(by_source):
             r = source_start + 2 + i
@@ -425,7 +425,7 @@ def build_estimated_taxes_tab(wb, data):
 
     ws.cell(row=1, column=1, value=f"{year} Estimated Tax Payments").font = BOLD_LARGE
     header_row(ws, layout.FIRST_DATA_ROW - 1,
-               ["Authority", "Quarter", "Date Paid", "Amount", "Confirmation #"])
+               ["Authority", "Quarter", layout.TAX_DATE_PAID_HEADER, "Amount", "Confirmation #"])
 
     payments = est.get("payments", [])
 
@@ -512,9 +512,9 @@ def build_estimated_taxes_tab(wb, data):
     if prior:
         r += 1
         ws.cell(row=r, column=1,
-                value="PRIOR-YEAR PAYMENTS (from business account — ASK CPA):").font = BOLD_SECTION
+                value=layout.PRIOR_YEAR_PAYMENTS_LABEL).font = BOLD_SECTION
         r += 1
-        header_row(ws, r, ["Authority", "", "Date Paid", "Amount", "Notes"])
+        header_row(ws, r, ["Authority", "", layout.TAX_DATE_PAID_HEADER, "Amount", "Notes"])
         for i, item in enumerate(prior):
             pr = r + 1 + i
             ws.cell(row=pr, column=1, value=item["authority"])
