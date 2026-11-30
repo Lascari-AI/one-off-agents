@@ -12,7 +12,6 @@ Output: JSON with pass/fail status, check count, and error details.
 """
 
 import json
-import math
 import sys
 
 from openpyxl import load_workbook

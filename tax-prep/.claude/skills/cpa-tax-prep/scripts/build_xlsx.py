@@ -13,7 +13,6 @@ import json
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -28,7 +27,6 @@ HEADER_FONT = Font(bold=True, color="FFFFFF")
 HEADER_FILL = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
 TOTAL_FILL = PatternFill(start_color="D9E2F3", end_color="D9E2F3", fill_type="solid")
 CURRENCY_FMT = '#,##0.00'
-PCT_FMT = '0.00%'
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -201,8 +199,6 @@ def build_income_tab(wb, data):
     # Return refs for cross-sheet formulas
     return {
         "income_total_cell": f"B{total_row}",
-        "interest_items": interest_items,
-        "interest_start_row": interest_start + 1 if interest_items else None,
     }
 
 
@@ -476,8 +472,7 @@ def build_estimated_taxes_tab(wb, data):
     if state_total_row is None:
         ws.cell(row=r, column=1, value="State Total").font = BOLD
         currency_cell(ws, r, 4, 0.00)
-        ws.cell(row=r, column=5, value="No state income tax" if not any(
-            a != "IRS" for a in authorities) else "")
+        ws.cell(row=r, column=5, value="No state income tax")
         state_total_row = r
         r += 1
 
@@ -656,8 +651,6 @@ def wire_summary_formulas(wb, summary_info, income_info, expenses_info,
         elif label == "Retirement" and retirement_info.get("total_cell"):
             cell.value = f"='Retirement'!{retirement_info['total_cell']}"
         elif label == "Retirement":
-            cell.value = 0
-        elif label == "Est. Taxes (State)":
             cell.value = 0
 
         cell.number_format = CURRENCY_FMT
