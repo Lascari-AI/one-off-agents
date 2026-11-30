@@ -18,6 +18,8 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+import workbook_layout as layout
+
 # ── Shared Styles ────────────────────────────────────────────────────────────
 
 BOLD = Font(bold=True)
@@ -155,19 +157,19 @@ def build_income_tab(wb, data):
     ws.cell(row=1, column=1, value=f"{year} Income — {filer['business']}").font = BOLD_LARGE
 
     # Monthly income
-    header_row(ws, 3, ["Month", "Amount", "Sources"])
+    header_row(ws, layout.FIRST_DATA_ROW - 1, ["Month", "Amount", "Sources"])
 
     monthly = income.get("monthly", [])
     for i, item in enumerate(monthly):
-        r = 4 + i
+        r = layout.FIRST_DATA_ROW + i
         ws.cell(row=r, column=1, value=item["month"])
         currency_cell(ws, r, 2, item["amount"])
         ws.cell(row=r, column=3, value=item.get("sources", ""))
 
-    total_row = 4 + len(monthly)
-    ws.cell(row=total_row, column=1, value="TOTAL").font = BOLD
+    total_row = layout.FIRST_DATA_ROW + len(monthly)
+    ws.cell(row=total_row, column=1, value=layout.TOTAL_LABEL).font = BOLD
     c = ws.cell(row=total_row, column=2)
-    c.value = f"=SUM(B4:B{total_row - 1})"
+    c.value = f"=SUM(B{layout.FIRST_DATA_ROW}:B{total_row - 1})"
     c.number_format = CURRENCY_FMT
     c.font = BOLD
     total_fill_row(ws, total_row, 3)
@@ -214,12 +216,15 @@ def build_expenses_tab(wb, data):
     ws.cell(row=1, column=1, value=f"{year} Business Expenses — {filer['business']}").font = BOLD_LARGE
 
     # Section 1: Monthly Recurring
-    ws.cell(row=3, column=1, value="MONTHLY RECURRING").font = BOLD_SECTION
-    header_row(ws, 4, ["Vendor", "Monthly Amount", "Months Charged", "Annual Total", "Category", ""])
+    recurring_start = layout.RECURRING_EXPENSES_FIRST_DATA_ROW
+    ws.cell(row=recurring_start - 2, column=1,
+            value="MONTHLY RECURRING").font = BOLD_SECTION
+    header_row(ws, recurring_start - 1,
+               ["Vendor", "Monthly Amount", "Months Charged", "Annual Total", "Category", ""])
 
     recurring = expenses.get("recurring", [])
     for i, item in enumerate(recurring):
-        r = 5 + i
+        r = recurring_start + i
         ws.cell(row=r, column=1, value=item["vendor"])
         monthly_amt = item["monthly_amount"]
         if isinstance(monthly_amt, (int, float)):
@@ -230,12 +235,12 @@ def build_expenses_tab(wb, data):
         currency_cell(ws, r, 4, item["annual_total"])
         ws.cell(row=r, column=5, value=item["category"])
 
-    recurring_end = 5 + len(recurring) - 1 if recurring else 5
-    recurring_total_row = recurring_end + 1 if recurring else 6
+    recurring_end = recurring_start + len(recurring) - 1 if recurring else recurring_start
+    recurring_total_row = recurring_end + 1
     ws.cell(row=recurring_total_row, column=1, value="Recurring Subtotal").font = BOLD
     c = ws.cell(row=recurring_total_row, column=4)
     if recurring:
-        c.value = f"=SUM(D5:D{recurring_end})"
+        c.value = f"=SUM(D{recurring_start}:D{recurring_end})"
     else:
         c.value = 0
     c.number_format = CURRENCY_FMT
@@ -244,11 +249,11 @@ def build_expenses_tab(wb, data):
 
     # Section 2: One-Time / Non-Recurring
     onetime_section_row = recurring_total_row + 2
-    ws.cell(row=onetime_section_row, column=1, value="ONE-TIME / NON-RECURRING").font = BOLD_SECTION
-    header_row(ws, onetime_section_row + 1, ["Date", "Vendor", "Amount", "Category", "Description", ""])
+    ws.cell(row=onetime_section_row, column=1, value=layout.ONE_TIME_EXPENSES_LABEL).font = BOLD_SECTION
+    onetime_data_start = onetime_section_row + layout.ONE_TIME_EXPENSES_DATA_OFFSET
+    header_row(ws, onetime_data_start - 1, ["Date", "Vendor", "Amount", "Category", "Description", ""])
 
     one_time = expenses.get("one_time", [])
-    onetime_data_start = onetime_section_row + 2
     for i, item in enumerate(one_time):
         r = onetime_data_start + i
         ws.cell(row=r, column=1, value=item["date"])
@@ -271,7 +276,8 @@ def build_expenses_tab(wb, data):
 
     # Grand total
     grand_row = onetime_total_row + 2
-    ws.cell(row=grand_row, column=1, value="GRAND TOTAL — ALL BUSINESS EXPENSES").font = BOLD
+    ws.cell(row=grand_row, column=1,
+            value=f"{layout.GRAND_TOTAL_MARKER} — ALL BUSINESS EXPENSES").font = BOLD
     c = ws.cell(row=grand_row, column=3)
     c.value = f"=D{recurring_total_row}+C{onetime_total_row}"
     c.number_format = CURRENCY_FMT
@@ -309,11 +315,12 @@ def build_personal_deductions_tab(wb, data):
     year = data["meta"]["year"]
 
     ws.cell(row=1, column=1, value=f"{year} Personal Deductions").font = BOLD_LARGE
-    header_row(ws, 3, ["Type", "Vendor/Payee", "Monthly Amount", "Annual Total", "Payment Method", "Notes"])
+    header_row(ws, layout.FIRST_DATA_ROW - 1,
+               ["Type", "Vendor/Payee", "Monthly Amount", "Annual Total", "Payment Method", "Notes"])
 
     items = data.get("personal_deductions", [])
     for i, item in enumerate(items):
-        r = 4 + i
+        r = layout.FIRST_DATA_ROW + i
         ws.cell(row=r, column=1, value=item["type"])
         ws.cell(row=r, column=2, value=item["vendor"])
         monthly = item.get("monthly_amount")
@@ -323,11 +330,11 @@ def build_personal_deductions_tab(wb, data):
         ws.cell(row=r, column=5, value=item.get("payment_method", ""))
         ws.cell(row=r, column=6, value=item.get("notes", ""))
 
-    total_r = 4 + len(items) if items else 5
-    ws.cell(row=total_r, column=1, value="TOTAL").font = BOLD
+    total_r = layout.FIRST_DATA_ROW + max(len(items), 1)
+    ws.cell(row=total_r, column=1, value=layout.TOTAL_LABEL).font = BOLD
     c = ws.cell(row=total_r, column=4)
     if items:
-        c.value = f"=SUM(D4:D{total_r - 1})"
+        c.value = f"=SUM(D{layout.FIRST_DATA_ROW}:D{total_r - 1})"
     else:
         c.value = 0
     c.number_format = CURRENCY_FMT
@@ -352,8 +359,9 @@ def build_home_office_tab(wb, data):
     subtotal_rows = []
 
     for loc_idx, loc in enumerate(locations):
+        location_marker = layout.LOCATION_MARKER.format(loc_idx + 1)
         ws.cell(row=r, column=1,
-                value=f"LOCATION {loc_idx + 1}: {loc['description']}").font = BOLD_SECTION
+                value=f"{location_marker}: {loc['description']}").font = BOLD_SECTION
 
         fields = [
             ("Months", loc["months"]),
@@ -382,7 +390,7 @@ def build_home_office_tab(wb, data):
 
     # Total deduction
     total_row = r
-    ws.cell(row=total_row, column=1, value="TOTAL HOME OFFICE DEDUCTION").font = BOLD
+    ws.cell(row=total_row, column=1, value=f"{layout.HOME_OFFICE_TOTAL_MARKER} DEDUCTION").font = BOLD
     if len(subtotal_rows) == 1:
         bold_currency_cell(ws, total_row, 2, locations[0]["subtotal"])
     elif len(subtotal_rows) > 1:
@@ -416,7 +424,8 @@ def build_estimated_taxes_tab(wb, data):
     est = data["estimated_taxes"]
 
     ws.cell(row=1, column=1, value=f"{year} Estimated Tax Payments").font = BOLD_LARGE
-    header_row(ws, 3, ["Authority", "Quarter", "Date Paid", "Amount", "Confirmation #"])
+    header_row(ws, layout.FIRST_DATA_ROW - 1,
+               ["Authority", "Quarter", "Date Paid", "Amount", "Confirmation #"])
 
     payments = est.get("payments", [])
 
@@ -428,7 +437,7 @@ def build_estimated_taxes_tab(wb, data):
             authorities[auth] = []
         authorities[auth].append(p)
 
-    r = 4
+    r = layout.FIRST_DATA_ROW
     payment_start = r
     for item in payments:
         ws.cell(row=r, column=1, value=item["authority"])
@@ -527,12 +536,13 @@ def build_health_insurance_tab(wb, data):
     year = data["meta"]["year"]
 
     ws.cell(row=1, column=1, value=f"{year} Health Insurance").font = BOLD_LARGE
-    header_row(ws, 3, ["Provider", "Monthly Premium", "Start Month", "End Month",
-                        "Months", "Annual Total", "Payment Method"])
+    header_row(ws, layout.FIRST_DATA_ROW - 1,
+               ["Provider", "Monthly Premium", "Start Month", "End Month",
+                "Months", "Annual Total", "Payment Method"])
 
     items = data.get("health_insurance", [])
     for i, item in enumerate(items):
-        r = 4 + i
+        r = layout.FIRST_DATA_ROW + i
         ws.cell(row=r, column=1, value=item["provider"])
         currency_cell(ws, r, 2, item["monthly_premium"])
         ws.cell(row=r, column=3, value=item["start_month"])
@@ -545,11 +555,11 @@ def build_health_insurance_tab(wb, data):
         ws.cell(row=r, column=7, value=item.get("payment_method", ""))
 
     # Total row
-    total_row = 4 + len(items) + 1 if items else 6
-    ws.cell(row=total_row, column=1, value="TOTAL").font = BOLD
+    total_row = layout.FIRST_DATA_ROW + max(len(items), 1) + 1
+    ws.cell(row=total_row, column=1, value=layout.TOTAL_LABEL).font = BOLD
     c = ws.cell(row=total_row, column=6)
     if items:
-        c.value = f"=SUM(F4:F{4 + len(items) - 1})"
+        c.value = f"=SUM(F{layout.FIRST_DATA_ROW}:F{total_row - 2})"
     else:
         c.value = 0
     c.number_format = CURRENCY_FMT
@@ -580,30 +590,32 @@ def build_retirement_tab(wb, data):
     retirement = data["retirement"]
 
     ws.cell(row=1, column=1, value=f"{year} Retirement Contributions").font = BOLD_LARGE
-    header_row(ws, 3, ["Account Type", "Institution", "Amount", "Date", "Tax Year"])
+    header_row(ws, layout.FIRST_DATA_ROW - 1,
+               ["Account Type", "Institution", "Amount", "Date", "Tax Year"])
 
     contributions = retirement.get("contributions", [])
     if contributions:
         for i, item in enumerate(contributions):
-            r = 4 + i
+            r = layout.FIRST_DATA_ROW + i
             ws.cell(row=r, column=1, value=item["account_type"])
             ws.cell(row=r, column=2, value=item["institution"])
             currency_cell(ws, r, 3, item["amount"])
             ws.cell(row=r, column=4, value=item["date"])
             ws.cell(row=r, column=5, value=item["tax_year"])
 
-        total_row = 4 + len(contributions)
-        ws.cell(row=total_row, column=1, value="TOTAL").font = BOLD
+        total_row = layout.FIRST_DATA_ROW + len(contributions)
+        ws.cell(row=total_row, column=1, value=layout.TOTAL_LABEL).font = BOLD
         c = ws.cell(row=total_row, column=3)
-        c.value = f"=SUM(C4:C{total_row - 1})"
+        c.value = f"=SUM(C{layout.FIRST_DATA_ROW}:C{total_row - 1})"
         c.number_format = CURRENCY_FMT
         c.font = BOLD
         total_fill_row(ws, total_row, 5)
         notes_start = total_row + 2
         retirement_total_cell = f"C{total_row}"
     else:
-        ws.cell(row=4, column=1, value="(No contributions made yet)")
-        notes_start = 6
+        ws.cell(row=layout.FIRST_DATA_ROW, column=1,
+                value=f"({layout.NO_CONTRIBUTIONS_MARKER} made yet)")
+        notes_start = layout.FIRST_DATA_ROW + 2
         retirement_total_cell = None
 
     # Notes

@@ -16,6 +16,8 @@ import sys
 
 from openpyxl import load_workbook
 
+import workbook_layout as layout
+
 
 TOLERANCE = 0.01  # currency tolerance for floating point
 
@@ -39,7 +41,7 @@ def validate_income(wb, data, errors):
     monthly = data["income"].get("monthly", [])
 
     for i, item in enumerate(monthly):
-        r = 4 + i
+        r = layout.FIRST_DATA_ROW + i
         # Check month name
         actual_month = cell_val(ws, r, 1)
         if actual_month != item["month"]:
@@ -63,9 +65,9 @@ def validate_income(wb, data, errors):
     # Check row count
     expected_count = len(monthly)
     actual_count = 0
-    for r in range(4, 4 + expected_count + 5):
+    for r in range(layout.FIRST_DATA_ROW, layout.FIRST_DATA_ROW + expected_count + 5):
         v = cell_val(ws, r, 1)
-        if v == "TOTAL":
+        if v == layout.TOTAL_LABEL:
             break
         if v is not None:
             actual_count += 1
@@ -135,7 +137,7 @@ def validate_expenses(wb, data, errors):
     # Validate recurring
     recurring = expenses.get("recurring", [])
     for i, item in enumerate(recurring):
-        r = 5 + i
+        r = layout.RECURRING_EXPENSES_FIRST_DATA_ROW + i
         actual_vendor = cell_val(ws, r, 1)
         if actual_vendor != item["vendor"]:
             errors.append({
@@ -154,11 +156,11 @@ def validate_expenses(wb, data, errors):
             })
         checks += 1
 
-    # Find where one-time section starts by looking for "ONE-TIME" header
+    # Find where one-time section starts by looking for its heading
     onetime_data_start = None
     for r in range(1, ws.max_row + 1):
-        if cell_val(ws, r, 1) == "ONE-TIME / NON-RECURRING":
-            onetime_data_start = r + 2  # skip header row
+        if cell_val(ws, r, 1) == layout.ONE_TIME_EXPENSES_LABEL:
+            onetime_data_start = r + layout.ONE_TIME_EXPENSES_DATA_OFFSET  # skip header row
             break
 
     # Validate one-time
@@ -229,7 +231,7 @@ def validate_expenses(wb, data, errors):
     # Find grand total row
     for r in range(1, ws.max_row + 1):
         v = cell_val(ws, r, 1)
-        if v and "GRAND TOTAL" in str(v):
+        if v and layout.GRAND_TOTAL_MARKER in str(v):
             actual_grand = cell_val(ws, r, 4)
             if actual_grand is not None and not approx_eq(expected_grand, actual_grand):
                 errors.append({
@@ -250,7 +252,7 @@ def validate_personal_deductions(wb, data, errors):
     items = data.get("personal_deductions", [])
 
     for i, item in enumerate(items):
-        r = 4 + i
+        r = layout.FIRST_DATA_ROW + i
         actual_type = cell_val(ws, r, 1)
         if actual_type != item["type"]:
             errors.append({
@@ -284,9 +286,9 @@ def validate_personal_deductions(wb, data, errors):
     checks += 1
     expected_count = len(items)
     actual_count = 0
-    for r in range(4, 4 + expected_count + 5):
+    for r in range(layout.FIRST_DATA_ROW, layout.FIRST_DATA_ROW + expected_count + 5):
         v = cell_val(ws, r, 1)
-        if v == "TOTAL" or v is None:
+        if v == layout.TOTAL_LABEL or v is None:
             break
         actual_count += 1
     if actual_count != expected_count:
@@ -306,11 +308,12 @@ def validate_home_office(wb, data, errors):
     locations = data["home_office"].get("locations", [])
 
     for i, loc in enumerate(locations):
+        location_marker = layout.LOCATION_MARKER.format(i + 1)
         # Find the location header row
         found = False
         for r in range(1, ws.max_row + 1):
             v = cell_val(ws, r, 1)
-            if v and f"LOCATION {i + 1}" in str(v):
+            if v and location_marker in str(v):
                 found = True
                 # Check key values in subsequent rows
                 for check_r in range(r + 1, r + 10):
@@ -362,7 +365,7 @@ def validate_home_office(wb, data, errors):
             errors.append({
                 "tab": "Home Office", "cell": "?",
                 "field": f"locations[{i}]",
-                "expected": f"LOCATION {i + 1}", "actual": "NOT FOUND"
+                "expected": location_marker, "actual": "NOT FOUND"
             })
         checks += 1
 
@@ -371,7 +374,7 @@ def validate_home_office(wb, data, errors):
     expected_total = sum(l["subtotal"] for l in locations)
     for r in range(1, ws.max_row + 1):
         v = cell_val(ws, r, 1)
-        if v and "TOTAL HOME OFFICE" in str(v):
+        if v and layout.HOME_OFFICE_TOTAL_MARKER in str(v):
             actual = cell_val(ws, r, 2)
             # If actual is None, formula hasn't been evaluated — skip rather than fail
             if actual is not None and not approx_eq(expected_total, actual):
@@ -394,7 +397,7 @@ def validate_estimated_taxes(wb, data, errors):
 
     payments = est.get("payments", [])
     for i, item in enumerate(payments):
-        r = 4 + i
+        r = layout.FIRST_DATA_ROW + i
         actual_auth = cell_val(ws, r, 1)
         if actual_auth != item["authority"]:
             errors.append({
@@ -461,7 +464,7 @@ def validate_health_insurance(wb, data, errors):
     items = data.get("health_insurance", [])
 
     for i, item in enumerate(items):
-        r = 4 + i
+        r = layout.FIRST_DATA_ROW + i
         actual_provider = cell_val(ws, r, 1)
         if actual_provider != item["provider"]:
             errors.append({
@@ -500,20 +503,19 @@ def validate_retirement(wb, data, errors):
     contributions = retirement.get("contributions", [])
 
     if not contributions:
-        # Should show "(No contributions made yet)"
-        v = cell_val(ws, 4, 1)
-        if v and "No contributions" in str(v):
+        v = cell_val(ws, layout.FIRST_DATA_ROW, 1)
+        if v and layout.NO_CONTRIBUTIONS_MARKER in str(v):
             checks += 1
         else:
             errors.append({
-                "tab": "Retirement", "cell": "A4",
+                "tab": "Retirement", "cell": f"A{layout.FIRST_DATA_ROW}",
                 "field": "empty_message",
-                "expected": "No contributions message", "actual": v
+                "expected": f"{layout.NO_CONTRIBUTIONS_MARKER} message", "actual": v
             })
             checks += 1
     else:
         for i, item in enumerate(contributions):
-            r = 4 + i
+            r = layout.FIRST_DATA_ROW + i
             actual_type = cell_val(ws, r, 1)
             if actual_type != item["account_type"]:
                 errors.append({
