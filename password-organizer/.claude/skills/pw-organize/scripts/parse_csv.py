@@ -14,8 +14,17 @@ import csv
 import json
 import re
 import sys
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from urllib.parse import urlparse
+
+
+# Load by path so callers can import this script directly from a file.
+_columns_spec = spec_from_file_location(
+    "csv_columns", Path(__file__).resolve().with_name("csv_columns.py"),
+)
+csv_columns = module_from_spec(_columns_spec)
+_columns_spec.loader.exec_module(csv_columns)
 
 
 def extract_domain(url: str) -> str:
@@ -68,17 +77,10 @@ def parse_csv_file(csv_path: Path) -> tuple[list[str], list[dict]]:
                 original_row[key] = row.get(key, "")
             entry["original_row"] = original_row
 
-            # Extract domain from URL-like fields
-            for url_field in ["Url", "URL", "url", "Website", "website"]:
-                if url_field in original_row and original_row[url_field]:
-                    entry["_parsed_domain"] = extract_domain(original_row[url_field])
-                    break
-
-            # Extract email from username-like fields
-            for user_field in ["Username", "username", "User", "Login", "Email", "email"]:
-                if user_field in original_row and original_row[user_field]:
-                    entry["_parsed_email"] = extract_email(original_row[user_field])
-                    break
+            url = csv_columns.first_nonempty_column(original_row, csv_columns.URL_COLUMNS)
+            username = csv_columns.first_nonempty_column(original_row, csv_columns.USERNAME_COLUMNS)
+            entry["_parsed_domain"] = extract_domain(url)
+            entry["_parsed_email"] = extract_email(username)
 
             entries.append(entry)
 
@@ -134,7 +136,7 @@ def main():
 
         # Count by type if the field exists
         orig = entry["original_row"]
-        entry_type = orig.get("Type") or orig.get("type") or "Login"
+        entry_type = csv_columns.first_nonempty_column(orig, csv_columns.TYPE_COLUMNS) or "Login"
         entry_types[entry_type] = entry_types.get(entry_type, 0) + 1
 
     result = {

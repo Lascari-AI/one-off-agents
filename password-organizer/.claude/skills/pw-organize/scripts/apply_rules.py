@@ -14,7 +14,16 @@ Usage:
 import argparse
 import json
 import re
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+
+
+# Load by path so callers can import this script directly from a file.
+_columns_spec = spec_from_file_location(
+    "csv_columns", Path(__file__).resolve().with_name("csv_columns.py"),
+)
+csv_columns = module_from_spec(_columns_spec)
+_columns_spec.loader.exec_module(csv_columns)
 
 
 def parse_intake_values(section: str, label: str, marker: str) -> list[str]:
@@ -149,9 +158,9 @@ def match_domain(entry_domain: str, known_domains: dict) -> str | None:
 def apply_user_rules(entry: dict, user_rules: list) -> str | None:
     """Check if entry matches any user-defined rules."""
     original = entry.get("original_row", {})
-    title = (original.get("Title") or original.get("title") or "").lower()
-    url = (original.get("Url") or original.get("URL") or original.get("url") or "").lower()
-    username = (original.get("Username") or original.get("username") or "").lower()
+    title = csv_columns.first_nonempty_column(original, csv_columns.TITLE_COLUMNS).lower()
+    url = csv_columns.first_nonempty_column(original, csv_columns.URL_COLUMNS).lower()
+    username = csv_columns.first_nonempty_column(original, csv_columns.USERNAME_COLUMNS).lower()
     domain = entry.get("_parsed_domain", "").lower()
 
     for rule in user_rules:

@@ -14,7 +14,16 @@ import argparse
 import csv
 import json
 from datetime import datetime
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+
+
+# Load by path so callers can import this script directly from a file.
+_columns_spec = spec_from_file_location(
+    "csv_columns", Path(__file__).resolve().with_name("csv_columns.py"),
+)
+csv_columns = module_from_spec(_columns_spec)
+_columns_spec.loader.exec_module(csv_columns)
 
 
 def main():
@@ -115,7 +124,12 @@ def main():
             "",
         ])
         for entry in excluded:
-            title = entry.get("original_row", {}).get("Title", "Unknown")
+            row = entry.get("original_row", {})
+            # Keep an explicitly empty title in the summary.
+            title = next(
+                (row[column] for column in csv_columns.TITLE_COLUMNS if column in row),
+                "Unknown",
+            )
             summary_lines.append(f"- {title}")
 
     summary_lines.extend([
