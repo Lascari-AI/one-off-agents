@@ -17,6 +17,17 @@ import re
 from pathlib import Path
 
 
+def parse_intake_values(section: str, label: str, marker: str) -> list[str]:
+    """Read comma- or semicolon-separated values from plain or bold labels."""
+    pattern = rf"(?:\*\*{label}\*\*|{label}):\s*(.+)"
+    return [
+        value.strip().lower()
+        for values in re.findall(pattern, section)
+        for value in re.split(r"[,;]", values)
+        if marker in value
+    ]
+
+
 def parse_intake(intake_path: Path) -> dict:
     """Parse intake.md to extract rules data."""
     content = intake_path.read_text()
@@ -38,8 +49,11 @@ def parse_intake(intake_path: Path) -> dict:
         content, re.DOTALL
     )
     if vault_section:
-        for match in re.finditer(r"\|\s*(\S+)\s*\|\s*([^|]+)\s*\|\s*([^|]*)\s*\|", vault_section.group(1)):
-            key = match.group(1).strip()
+        for line in vault_section.group(1).splitlines():
+            match = re.search(r"\|\s*([^\s|]+)\s*\|([^|]+)\|([^|]*)\|", line)
+            if not match:
+                continue
+            key = match.group(1)
             if key == "Key" or key.startswith("-"):
                 continue
             data["vault_categories"].append({
@@ -55,18 +69,9 @@ def parse_intake(intake_path: Path) -> dict:
     )
     if identity_section:
         section = identity_section.group(1)
-        # Look for personal emails
-        for match in re.finditer(r"[Pp]ersonal [Ee]mail[s]?:\s*(.+)", section):
-            emails = [e.strip().lower() for e in re.split(r"[,;]", match.group(1)) if "@" in e]
-            data["personal_emails"].extend(emails)
-        # Look for business emails
-        for match in re.finditer(r"[Bb]usiness [Ee]mail[s]?:\s*(.+)", section):
-            emails = [e.strip().lower() for e in re.split(r"[,;]", match.group(1)) if "@" in e]
-            data["business_emails"].extend(emails)
-        # Look for business domains
-        for match in re.finditer(r"[Bb]usiness [Dd]omain[s]?:\s*(.+)", section):
-            domains = [d.strip().lower() for d in re.split(r"[,;]", match.group(1)) if "." in d]
-            data["business_domains"].extend(domains)
+        data["personal_emails"] = parse_intake_values(section, r"[Pp]ersonal [Ee]mails?", "@")
+        data["business_emails"] = parse_intake_values(section, r"[Bb]usiness [Ee]mails?", "@")
+        data["business_domains"] = parse_intake_values(section, r"[Bb]usiness [Dd]omains?", ".")
 
     # Parse past clients section
     clients_section = re.search(
@@ -75,12 +80,8 @@ def parse_intake(intake_path: Path) -> dict:
     )
     if clients_section:
         section = clients_section.group(1)
-        for match in re.finditer(r"[Cc]lient [Ee]mail[s]?:\s*(.+)", section):
-            emails = [e.strip().lower() for e in re.split(r"[,;]", match.group(1)) if "@" in e]
-            data["client_emails"].extend(emails)
-        for match in re.finditer(r"[Cc]lient [Dd]omain[s]?:\s*(.+)", section):
-            domains = [d.strip().lower() for d in re.split(r"[,;]", match.group(1)) if "." in d]
-            data["client_domains"].extend(domains)
+        data["client_emails"] = parse_intake_values(section, r"[Cc]lient [Ee]mails?", "@")
+        data["client_domains"] = parse_intake_values(section, r"[Cc]lient [Dd]omains?", ".")
 
     # Parse user-defined rules section
     rules_section = re.search(
@@ -184,33 +185,34 @@ def main():
     method_counts = {}
 
     for entry in entries:
-        vault = None
         method = None
+        flag = None
 
         # Priority 1: User-defined rules
         vault = apply_user_rules(entry, intake_data["user_rules"])
         if vault:
             method = "rule:user-defined"
-
-        # Priority 2: Email match
-        if not vault:
+        else:
             email = entry.get("_parsed_email", "").lower()
-            if email and email in intake_data["email_to_vault"]:
-                vault = intake_data["email_to_vault"][email]
-                method = "rule:email-match"
-
-        # Priority 3: Domain match
-        if not vault:
             domain = entry.get("_parsed_domain", "")
-            vault_key = match_domain(domain, intake_data["domain_to_vault"])
-            if vault_key:
-                vault = vault_key
+            email_vault = intake_data["email_to_vault"].get(email)
+            domain_vault = match_domain(domain, intake_data["domain_to_vault"])
+
+            # Priority 2: Email match
+            if email_vault:
+                vault = email_vault
+                method = "rule:email-match"
+                if domain_vault and domain_vault != email_vault:
+                    flag = "ambiguous"
+            # Priority 3: Domain match
+            elif domain_vault:
+                vault = domain_vault
                 method = "rule:domain-match"
 
         entry["vault"] = vault
         entry["method"] = method
         entry["confidence"] = "high" if vault else None
-        entry["flag"] = None
+        entry["flag"] = flag
         entry["notes"] = None
 
         if vault:
