@@ -123,26 +123,30 @@ def parse_intake(intake_path: Path) -> dict:
     return data
 
 
-def extract_hostname(address: str) -> str:
-    """Read the host, excluding URL credentials, ports, and paths."""
+def matching_domain_vaults(entry_domain: str, known_domains: dict[str, list[str]]) -> list[str]:
+    """Return matching vaults, preserving existing port-specific assignments."""
+    address = entry_domain.strip()
     if not address.startswith("//") and not re.match(r"[a-z][a-z0-9+.-]*://", address, re.IGNORECASE):
         address = "//" + address
     try:
-        return urlsplit(address).hostname or ""
+        parsed = urlsplit(address)
+        host = parsed.hostname
+        port = parsed.port
     except ValueError:
-        return ""
-
-
-def matching_domain_vaults(entry_domain: str, known_domains: dict[str, list[str]]) -> list[str]:
-    """Return every matching vault, with the selected domain vault first."""
-    host = extract_hostname(entry_domain)
+        return []
     if not host:
         return []
-    # Use the last assignment of the first matching domain, as with a dict overwrite.
+
+    # A saved port-specific rule previously won before bare hosts could match.
+    hosts = [host]
+    if port is not None:
+        literal = f"[{host}]" if ":" in host else host
+        hosts.insert(0, f"{literal}:{port}")
     return [
         vault
+        for candidate in hosts
         for domain, vaults in known_domains.items()
-        if host == domain or host.endswith("." + domain)
+        if candidate == domain or candidate.endswith("." + domain)
         for vault in reversed(vaults)
     ]
 

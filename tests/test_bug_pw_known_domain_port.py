@@ -6,7 +6,12 @@ from conftest import PW_SCRIPTS
 
 
 @pytest.mark.parametrize("prefix", ["https://", "HTTPS://", "//", None], ids=["https", "uppercase", "relative", "stored-json"])
-def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, prefix):
+@pytest.mark.parametrize(("rule", "expected"), [
+    ("example.test", "business"),
+    ("admin.example.test:8443", "business"),
+    ("admin.example.test:9443", None),
+])
+def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, prefix, rule, expected):
     intake = tmp_path / "intake.md"
     intake.write_text(
         "## Vault Categories\n"
@@ -17,7 +22,7 @@ def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, prefix
         "\n"
         "## Identity\n"
         "<!-- STATUS: complete -->\n"
-        "- **Business Domains**: example.test\n",
+        f"- **Business Domains**: {rule}\n",
         encoding="utf-8",
     )
     parsed = tmp_path / "parsed_entries.json"
@@ -46,7 +51,8 @@ def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, prefix
     assert apply.returncode == 0, apply.stderr
 
     entry, = json.loads(result.read_text(encoding="utf-8"))["entries"]
-    assert entry["vault"] == "business"
-    assert entry["method"] == "rule:domain-match"
+    assert entry["vault"] == expected
+    if expected:
+        assert entry["method"] == "rule:domain-match"
     if prefix is None:
         assert entry["_parsed_domain"] == "admin.example.test:8443"
