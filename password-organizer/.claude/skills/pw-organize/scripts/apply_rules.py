@@ -19,7 +19,7 @@ from pathlib import Path
 
 def parse_intake_values(section: str, label: str, marker: str) -> list[str]:
     """Read comma- or semicolon-separated values from plain or bold labels."""
-    pattern = rf"(?:\*\*{label}\*\*|{label}):\s*(.+)"
+    pattern = rf"(?:\*\*{label}\*\*|{label}):[ \t]*(.+)"
     return [
         value.strip().lower()
         for values in re.findall(pattern, section)
