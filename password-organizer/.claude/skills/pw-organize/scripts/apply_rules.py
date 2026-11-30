@@ -165,13 +165,20 @@ def match_domain(entry_domain: str, known_domains: dict) -> str | None:
     return None
 
 
+def ascii_hostname(name: str) -> str:
+    try:
+        return name.rstrip(".").encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return ""
+
+
 def rule_hostname(url: str, parsed_domain: str) -> str:
     """Read the host, excluding URL credentials, ports, and paths."""
     address = url.strip() or parsed_domain
     if not address.startswith("//") and not re.match(r"[a-z][a-z0-9+.-]*://", address):
         address = "//" + address
     try:
-        return (urlsplit(address).hostname or "").rstrip(".")
+        return ascii_hostname(urlsplit(address).hostname or "")
     except ValueError:
         return ""
 
@@ -183,12 +190,14 @@ def apply_user_rules(entry: dict, user_rules: list) -> str | None:
     url = (original.get("Url") or original.get("URL") or original.get("url") or "").lower()
     username = (original.get("Username") or original.get("username") or "").lower()
     domain = entry.get("_parsed_domain", "").lower()
-    host = rule_hostname(url, domain)
+    website = (original.get("Website") or original.get("website") or "").lower()
+    host = rule_hostname(url or website, domain)
 
     for rule in user_rules:
         pattern = rule["pattern"]
-        if HOSTNAME_PATTERN.fullmatch(pattern):
-            if is_domain_match(host, pattern.rstrip(".")):
+        hostname = ascii_hostname(pattern)
+        if HOSTNAME_PATTERN.fullmatch(hostname):
+            if is_domain_match(host, hostname):
                 return rule["vault"]
         elif pattern in title or pattern in url or pattern in username or pattern in domain:
             return rule["vault"]

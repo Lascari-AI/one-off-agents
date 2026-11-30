@@ -33,6 +33,7 @@ INTAKE = """# Intake
 ## Categorization Rules
 <!-- STATUS: complete -->
 - x.com → personal
+- bücher.de → personal
 - netflix → personal
 """
 
@@ -57,13 +58,13 @@ def _run(script, args, tmp_path):
     return result
 
 
-def _pipeline(tmp_path):
+def _pipeline(tmp_path, rows=ROWS, url_column="Url"):
     source = tmp_path / "source"
     source.mkdir()
     with open(source / "export.csv", "w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["Title", "Url", "Username", "Password"])
+        writer = csv.DictWriter(f, fieldnames=["Title", url_column, "Username", "Password"])
         writer.writeheader()
-        writer.writerows(ROWS)
+        writer.writerows(rows)
     intake = tmp_path / "intake.md"
     intake.write_text(INTAKE)
     parsed = tmp_path / "parsed_entries.json"
@@ -92,3 +93,17 @@ def test_domain_rule_matches_on_domain_boundary_only(tmp_path):
         "rule 'x.com' matched dropbox.com by substring"
     )
     assert by_title["Dropbox"]["vault"] is None
+
+def test_hostname_rules_use_website_host_and_international_domain_boundaries(tmp_path):
+    urls = {
+        "uppercase": "HTTPS://x.com",
+        "relative": "//x.com",
+        "unicode": "https://shop.bücher.de",
+        "ascii": "https://xn--bcher-kva.de",
+        "other": "https://abc-bücher.de",
+        "path": "https://example.test/bücher.de",
+    }
+    rows = [{"Title": name, "Website": url} for name, url in urls.items()]
+    entries = _pipeline(tmp_path, rows, "Website")
+    matched = {name for name, entry in entries.items() if entry["method"] == "rule:user-defined"}
+    assert matched == {"uppercase", "relative", "unicode", "ascii"}
