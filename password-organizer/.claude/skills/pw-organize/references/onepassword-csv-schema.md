@@ -32,6 +32,8 @@ Some exports include additional fields:
 | Modified | Last modified timestamp |
 | Favorite | Boolean favorite flag |
 
+For `stats.entry_types`, the parser uses the first nonempty value from `Type`, then `type`. It counts the entry as `Login` if both are absent or empty. The parser preserves the original fields.
+
 ## Non-Login Item Types
 
 - **Secure Note** — Title, Notes (no URL/Username/Password)

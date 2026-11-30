@@ -44,6 +44,8 @@ python3 .claude/skills/pw-organize/scripts/build_export_csvs.py \
   --output-dir "{OUTPUT_DIR}"
 ```
 
+The export summary reports `unknown` for an entry whose `method` field is absent. Reviewed entries must have a classification method.
+
 ### Step 3: Validate
 
 ```bash

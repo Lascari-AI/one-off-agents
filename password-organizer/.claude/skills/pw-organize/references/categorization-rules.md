@@ -25,8 +25,7 @@ Rules are applied in priority order. The first matching rule wins.
 4. **AI service knowledge** (handled by agent, not script)
    - For entries not matched by rules 1-3
    - Agent uses service-knowledge.md as a framework
-   - Assigns confidence: `high`, `medium`, or `low`
-   - Low confidence → flagged for review
+   - Assigns the classification fields below and flags low-confidence entries for review
 
 ## Rule Application Details
 
@@ -43,9 +42,8 @@ Rules are applied in priority order. The first matching rule wins.
 - Subdomain matching: `admin.clientdomain.com` matches `clientdomain.com`
 
 ### Conflict Resolution
-- If email says "personal" but domain says "business" → flag as ambiguous
-- If multiple rules match different vaults → flag as ambiguous
-- User-defined rules always win over email/domain rules
+- A user-defined match takes priority over email and domain matches.
+- If email and domain matches select different vaults, keep the email-selected vault and `high` confidence. Set `flag` to `ambiguous`.
 
 ## Entry Structure After Categorization
 
@@ -66,6 +64,10 @@ Rules are applied in priority order. The first matching rule wins.
 - `rule:domain-match` — URL domain matched a known domain
 - `ai:service-knowledge` — classified by AI based on service type
 
+Unmatched rules output has `null` for `vault`, `method`, `confidence`, and `flag`. Complete categorization assigns a vault, method, and confidence before review.
+
+The export report uses `unknown` only as a label for an absent `method` field. Final reviewed entries must have a method from the list above.
+
 ### Confidence Values
 - `high` — certain classification (rule match or obvious service)
 - `medium` — likely correct but could go either way
@@ -74,6 +76,6 @@ Rules are applied in priority order. The first matching rule wins.
 ### Flag Values
 - `null` — no flag, confident assignment
 - `ambiguous` — could reasonably go to multiple vaults
-- `shared-service` — known to be used for both personal and business
+- `shared-service` — known to be used for both personal and business. See [Service Knowledge](service-knowledge.md).
 - `unknown-service` — unrecognizable, no URL, minimal data
 - `no-data` — entry has almost no identifying information

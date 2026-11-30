@@ -33,7 +33,7 @@ This is document preparation, not tax filing.
 | `/cpa-tax-prep:intake [year]` | 1. Intake | Conversational interview: who you are, your accounts, special deductions, documents provided. Saves to `{year} taxes write up/intake.md`. |
 | `/cpa-tax-prep:extract [year]` | 2. Extract | Inventories documents, reads bank statement PDFs, extracts and categorizes all transactions. Saves raw working files. |
 | `/cpa-tax-prep:review [year]` | 3. Review | Walks through extracted data section by section for confirmation. Resolves flagged items. Finalizes working files. |
-| `/cpa-tax-prep:package [year]` | 4. Package | Generates the xlsx spreadsheet (8 tabs) and CPA summary markdown. |
+| `/cpa-tax-prep:package [year]` | 4. Package | Generates and validates the workbook listed under Spreadsheet Output and writes the CPA summary markdown. |
 | `/cpa-tax-prep:add-vertical [name]` | Utility | Adds a new document type and/or packaging section (spreadsheet tab) to the system. Interactive interview, then edits all touchpoint files. |
 
 ## File Structure
@@ -62,7 +62,9 @@ This is document preparation, not tax filing.
     ├── raw/                           ← Aggregated from extractions
     │   ├── Income {year}.md
     │   ├── Expenses {biz} {year}.md
-    │   └── Personal Deductions {year}.md
+    │   ├── Personal Deductions {year}.md
+    │   ├── Estimated Taxes {year}.md
+    │   └── Health Insurance {year}.md
     ├── final/                         ← Reviewed & finalized versions
     │   └── (copies of raw files after review)
     └── output/                        ← CPA deliverables
@@ -75,29 +77,17 @@ This is document preparation, not tax filing.
         │   ├── health_insurance.json
         │   └── retirement.json
         ├── {year}_tax_data.json       ← Structured data (source of truth)
-        ├── {year} CPA Tax Package.xlsx ← Spreadsheet with 8 tabs
+        ├── {year} CPA Tax Package.xlsx ← Validated workbook
         └── {year} CPA Summary.md      ← One-page overview
 ```
 
 ## Expense Categories
 
-Standard categories for business expenses:
-
-| Category | Examples |
-|----------|----------|
-| Software & Subscriptions | SaaS, AI tools, dev tools |
-| Education & Courses | Online courses, books, conferences |
-| Office Supplies & Equipment | Desk, chair, monitors, supplies |
-| Hardware & Technology | Computers, cameras, headphones |
-| Professional Services | Consulting, legal, accounting |
-| Business Filing & Legal | LLC filing, registered agent |
-| Meals & Entertainment | Business meals (note context) |
-| Travel | Flights, hotels, rideshare |
-| Other | Anything else |
+Use the [Expense Categories in the tax extraction agent](../../agents/tax-extract.md#expense-categories) to classify business expenses.
 
 ## Spreadsheet Output
 
-The final xlsx has 8 tabs. See [references/output-templates.md](references/output-templates.md) for exact column layouts:
+See [Output Templates](references/output-templates.md) for the sheet layouts. The workbook validator checks that the required sheets exist.
 
 | Tab | Contents |
 |-----|----------|

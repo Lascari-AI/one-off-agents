@@ -68,6 +68,8 @@ Before asking any questions, scan all available documents to pre-populate answer
 
 Read the existing `{WRITEUP_DIR}/intake.md` and check `<!-- STATUS: -->` markers:
 
+For a file with markers, add or refresh `Sections Completed` using the rule in Step 4. Replace any existing numeric value.
+
 - **All `complete`** → Intake is done. Tell the user what's captured and suggest running `/cpa-tax-prep:extract {year}`. Stop here.
 - **Mix of `complete` and `pending`** → Resuming a broken session. Summarize what's already captured, then continue from the first `pending` section in Step 4.
 - **All `pending`** → Fresh start. Proceed to Step 4 from the beginning.
@@ -75,14 +77,14 @@ Read the existing `{WRITEUP_DIR}/intake.md` and check `<!-- STATUS: -->` markers
 
 ### Step 4: Interview
 
-9 sections, each following this pattern:
+Follow this pattern for each marked section:
 1. **Lead with findings** — Present what you discovered from documents and prior year ("I found X — is that correct?")
 2. **Confirm or correct** — Let the user confirm, adjust, or add details
 3. **Fall back to questions** — Only ask from scratch when no data was found for a section
 4. **Save immediately** — After the user confirms, `Edit` that section in `{WRITEUP_DIR}/intake.md`:
    - Replace the section content with confirmed data
    - Flip `<!-- STATUS: pending -->` to `<!-- STATUS: complete -->`
-   - Update the header's `Sections Completed` count (e.g., `1/9`, `2/9`, etc.)
+   - Write `Sections Completed` as the number of `complete` markers over the total number of `complete` and `pending` markers
    - Update the `Last Updated` date
 
 Ask one section at a time. Wait for the user's response before moving to the next.
@@ -159,7 +161,7 @@ After completing this section, also update the `## Documents Provided` and `## M
 ### Step 5: Wrap Up
 
 1. Set the header `Status` to `Complete`
-2. Set `Sections Completed` to `9/9`
+2. Refresh `Sections Completed` from the markers using the rule in Step 4
 3. Update `Last Updated` date
 4. Tell the user:
    - What's captured in intake.md

@@ -29,7 +29,7 @@ REVIEWED = {WORKING_DIR}/reviewed.json
 
 1. If `{REVIEWED}` already exists, show summary and ask: "Review is already done. Re-review or proceed to export?"
 2. Read `{CATEGORIZED}`
-3. Separate entries into:
+3. Use the field values in [Categorization Rules](../../skills/pw-organize/references/categorization-rules.md) to group entries:
    - **Confident entries** — no flag, high confidence
    - **Flagged entries** — grouped by flag type
 
@@ -79,13 +79,13 @@ Process the user's decisions and update vault assignments.
 
 ### Step 4: Flagged Items — Ambiguous
 
-Present ambiguous items individually or in smart groups:
+Present ambiguous items individually or in smart groups. Include flagged rule matches even when their confidence is high.
 
 ```markdown
 ## Ambiguous Items — {count} entries
 
 1. **{Title}** — {domain}, {username}
-   Suggested: {vault} (medium confidence)
+   Suggested: {vault} ({confidence} confidence)
    Reason: {notes}
    → Which vault?
 ```
@@ -106,9 +106,9 @@ Present items with minimal information:
 ```
 
 Options for each:
-- Assign to a specific vault
-- Keep in Unknown
-- Exclude entirely (set vault to `_excluded`)
+- Keep in {vault}
+- Move to another configured vault
+- Exclude at the user's request (set vault to `_excluded`)
 
 ### Step 6: Cross-Check
 
@@ -121,7 +121,7 @@ Ask the user:
 
 After all decisions are made:
 
-1. Write `{REVIEWED}` — same structure as categorized.json but with all flags resolved and vault assignments finalized
+1. Write `{REVIEWED}` with all flags resolved and vault assignments finalized. Keep each entry's classification method populated.
 2. Present final counts:
 
 ```markdown

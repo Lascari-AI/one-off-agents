@@ -10,31 +10,32 @@ Use the **xlsx skill** to create this workbook. Each tab below is a separate she
 
 ### Tab: Summary
 
-Row-based key-value layout, not a table. This is the CPA's landing page.
+The Summary sheet uses key-value rows. Row 1 shows `{YEAR} Tax Preparation — {NAME} / {BUSINESS}`. FILER INFO is in row 3. Filer fields start in row 4 in this order.
 
-```
-Row 1: {YEAR} Tax Preparation — {NAME} / {BUSINESS}
-Row 3: FILER INFO
-Row 4: Name          | {name}
-Row 5: Business      | {business name}
-Row 6: Entity        | {LLC, sole prop, etc.}
-Row 7: State(s)      | {states}
-Row 8: Address       | {address}
-Row 9: Address Change| {details if applicable}
-Row 11: ANNUAL TOTALS
-Row 12: Gross Income           | ${total}
-Row 13: Business Expenses      | ${total}
-Row 14: Home Office Deduction  | ${total}
-Row 15: Health Insurance       | ${total}
-Row 16: Est. Taxes (Federal)   | ${total}
-Row 17: Est. Taxes (State)     | ${total}
-Row 18: Retirement             | ${total}
-Row 20: QUESTIONS FOR CPA
-Row 21+: {ASK CPA items, one per row}
-Row N+1: (blank)
-Row N+2: NOTES
-Row N+3+: {Informational notes, one per row}
-```
+| Field | When shown |
+|-------|------------|
+| Name | Always |
+| Business | Always |
+| Entity | Always |
+| State(s) | Always |
+| Filing Status | Optional, when nonempty |
+| Address | Always |
+| Address Change | Optional, when nonempty |
+| Phone | Optional, when nonempty |
+| Email | Optional, when nonempty |
+
+Leave one blank row between sections. The ANNUAL TOTALS section follows the filer rows and shows these labels in order.
+
+- Gross Business Income
+- Interest Income
+- Business Expenses
+- Home Office Deduction
+- Health Insurance
+- Est. Taxes (Federal)
+- Est. Taxes (State)
+- Retirement
+
+The QUESTIONS FOR CPA section follows the totals, with one question per row. The NOTES section follows the questions, with one note per row.
 
 ### Tab: Income
 
@@ -47,7 +48,7 @@ Row N+3+: {Informational notes, one per row}
 
 ### Tab: Business Expenses
 
-Two sections separated by an empty row.
+Two sections are separated by an empty row. The workbook displays the category from the source. See the [Expense Categories in the tax extraction agent](../../../agents/tax-extract.md#expense-categories) for classification.
 
 **Section 1: Monthly Recurring**
 
@@ -57,7 +58,7 @@ Two sections separated by an empty row.
 | B: Monthly Amount | Per-charge amount |
 | C: Months Charged | "1/15, 2/13, 3/15..." |
 | D: Annual Total | Amount x count of charges |
-| E: Category | software, storage, internet, etc. |
+| E: Category | Category string from the source |
 
 **Section 2: One-Time / Non-Recurring**
 
@@ -66,7 +67,7 @@ Two sections separated by an empty row.
 | A: Date | Transaction date (M/D format) |
 | B: Vendor | Vendor/payee name |
 | C: Amount | Transaction amount |
-| D: Category | software, education, office supplies, hardware, etc. |
+| D: Category | Category string from the source |
 | E: Description | Brief note on what it is |
 
 **Last row**: **TOTAL** summing both sections.
@@ -150,13 +151,14 @@ Last rows: subtotals per authority, grand total.
 ## Annual Totals
 | Category | Amount |
 |----------|--------|
-| Gross Income | ${total} |
+| Gross Business Income | ${total} |
+| Interest Income | ${total} |
 | Business Expenses | ${total} |
 | Home Office Deduction | ${total} |
 | Health Insurance | ${total} |
 | Est. Taxes (Federal) | ${total} |
 | Est. Taxes (State) | ${total} |
-| Retirement Contributions | ${total} |
+| Retirement | ${total} |
 
 ## Attached Documents
 - {year} CPA Tax Package.xlsx — Full detailed breakdown

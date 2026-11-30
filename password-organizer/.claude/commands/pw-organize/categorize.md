@@ -86,23 +86,16 @@ Read `{RULES_RESULT}`. For each entry where `vault` is `null`:
    - Is it clearly personal, clearly business, or ambiguous?
 3. Assign:
    - `vault` — the vault key from the user's defined categories
-   - `method` — `"ai:service-knowledge"`
-   - `confidence` — `"high"`, `"medium"`, or `"low"`
-   - `flag` — set based on confidence:
-     - `null` if high confidence
-     - `"ambiguous"` if medium confidence and could go either way
-     - `"shared-service"` if the service is known to be used for both personal and business (check service-knowledge.md)
-     - `"unknown-service"` if you can't identify what the service is
-     - `"no-data"` if the entry has minimal identifying information (no URL, no username)
+   - `method`, `confidence`, and `flag` — use the field values in [Categorization Rules](../../skills/pw-organize/references/categorization-rules.md)
    - `notes` — brief explanation for medium/low confidence entries
 
 **Processing approach**:
 - Work through entries in batches. You don't need to present each one individually.
 - For obvious classifications (Netflix=personal, AWS=business), assign silently.
 - For entries you're unsure about, still assign your best guess but flag them.
-- Entries with absolutely no identifying data (no URL, no username, just a generic title) → assign to the "unknown" vault with `flag: "no-data"`.
+- For entries flagged `no-data`, use the fallback vault key confirmed in intake. If no current vault key was confirmed, ask once for a fallback from the user's vault keys and record it under Handling Preferences. Assign that key to all `no-data` entries and keep their flag for review.
 
-After classifying all entries, write the complete result to `{CATEGORIZED}`:
+After every entry has a vault assignment, write the complete result to `{CATEGORIZED}`:
 
 The JSON structure should be:
 ```json

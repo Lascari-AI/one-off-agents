@@ -45,18 +45,18 @@ SECTIONS_DIR = {OUTPUT_DIR}/sections
 
 ### Step 2: Build Section Manifest
 
-Create a manifest of 6 subagents to spawn. Each entry maps a section to its source file(s) and output path(s):
+Create a manifest of six jobs that produce seven section files. Each row gives the exact instruction block key and pairs each section key with its output path in the same order.
 
-| Subagent | Section Key(s) | Source File(s) | Output File(s) |
-|----------|---------------|----------------|-----------------|
-| income | `income` | `{FINAL_DIR}/Income {year}.md` | `{SECTIONS_DIR}/income.json` |
-| business_expenses | `business_expenses` | `{FINAL_DIR}/Expenses * {year}.md` | `{SECTIONS_DIR}/business_expenses.json` |
-| personal_deductions | `personal_deductions` | `{FINAL_DIR}/Personal Deductions {year}.md` | `{SECTIONS_DIR}/personal_deductions.json` |
-| home_office | `home_office` | `{FINAL_DIR}/Personal Deductions {year}.md` + `{INTAKE}` | `{SECTIONS_DIR}/home_office.json` |
-| est_taxes_and_retirement | `estimated_taxes` + `retirement` | `{FINAL_DIR}/Estimated Taxes {year}.md` | `{SECTIONS_DIR}/estimated_taxes.json` + `{SECTIONS_DIR}/retirement.json` |
-| health_insurance | `health_insurance` | `{FINAL_DIR}/Health Insurance {year}.md` | `{SECTIONS_DIR}/health_insurance.json` |
+| Job | Instruction Block Key | Section Key(s) | Source File(s) | Output File(s) |
+|-----|-----------------------|----------------|----------------|----------------|
+| income | `income` | `income` | `{FINAL_DIR}/Income {year}.md` | `{SECTIONS_DIR}/income.json` |
+| business_expenses | `business_expenses` | `business_expenses` | `{FINAL_DIR}/Expenses * {year}.md` | `{SECTIONS_DIR}/business_expenses.json` |
+| personal_deductions | `personal_deductions` | `personal_deductions` | `{FINAL_DIR}/Personal Deductions {year}.md` | `{SECTIONS_DIR}/personal_deductions.json` |
+| home_office | `home_office` | `home_office` | `{FINAL_DIR}/Personal Deductions {year}.md` + `{INTAKE}` | `{SECTIONS_DIR}/home_office.json` |
+| est_taxes_and_retirement | `estimated_taxes_and_retirement` | `estimated_taxes` + `retirement` | `{FINAL_DIR}/Estimated Taxes {year}.md` | `{SECTIONS_DIR}/estimated_taxes.json` + `{SECTIONS_DIR}/retirement.json` |
+| health_insurance | `health_insurance` | `health_insurance` | `{FINAL_DIR}/Health Insurance {year}.md` | `{SECTIONS_DIR}/health_insurance.json` |
 
-**Resume support**: Check if `{SECTIONS_DIR}/` already has valid section JSONs. If any exist and are valid JSON with the correct top-level key, skip those subagents and only spawn the missing ones. Report which sections are being reused vs regenerated.
+**Resume support**. Check each job's output files in `{SECTIONS_DIR}/` for valid JSON with the expected top-level section key. Reuse the job only if all its outputs pass. If either bundled output is missing or invalid, rerun the bundled job and write both files. Report which sections are reused and which are regenerated.
 
 Create the sections directory:
 
@@ -66,29 +66,32 @@ mkdir -p "{SECTIONS_DIR}"
 
 ### Step 3: Spawn Parallel Subagents
 
-For each subagent in the manifest, build a **dynamic prompt** containing only the task-specific context:
-- Section name (e.g., `income`)
+For each job that needs to run, build a **dynamic prompt** with this context.
+
+- Job name and instruction block key
 - Source file path(s) (absolute paths)
-- Output file path (absolute path)
+- Each section key with its absolute output path and its matching section schema from `tax-data-schema.md`
 - Tax year
 - Intake context (for home_office, include full intake; for others, just filer basics)
-- The matching section schema (selected from tax-data-schema.md)
-- The matching type-specific instruction block (selected from package-type-instructions.md by section name)
+- The shared [Rules](../../skills/cpa-tax-prep/references/tax-data-schema.md#rules) from `tax-data-schema.md`
+- The heading in `package-type-instructions.md` that matches the instruction block key exactly
 
-**Spawn all 6 subagents in parallel** using the Task tool with `subagent_type: "tax-package"`. Each subagent gets:
+For `est_taxes_and_retirement`, use the `estimated_taxes_and_retirement` block. Pass both section keys, both schemas, and both output paths.
+
+**Spawn the required jobs in parallel** using the Task tool with `subagent_type: "tax-package"`. Each subagent gets:
 - The dynamic prompt with all task-specific context
-- A description like "Package {section_name} section"
+- A description like "Package {job_name}"
 
 Example Task call pattern (repeat for each subagent):
 ```
 Task(
   description: "Package income section",
   subagent_type: "tax-package",
-  prompt: <dynamic context only — source file, section schema, type instructions, intake context>
+  prompt: <source file, output key and path, schema rules, section schema, type instructions, tax year, intake context>
 )
 ```
 
-**Important**: Launch all 6 Task calls in a single message so they run in parallel.
+**Important**. Launch all required Task calls in a single message so they run in parallel.
 
 ### Step 4: Verify Section JSONs
 
@@ -96,7 +99,7 @@ After all subagents complete, verify each of the 7 expected section files:
 
 1. Check all 7 files exist in `{SECTIONS_DIR}/`: `income.json`, `business_expenses.json`, `personal_deductions.json`, `home_office.json`, `estimated_taxes.json`, `retirement.json`, `health_insurance.json`
 2. Read each file and verify it's valid JSON with the correct top-level key
-3. Check that currency values are numbers, not strings
+3. Check numeric fields against the schema Rules and the applicable section schemas. A varied `monthly_amount` can be a string. Each `annual_total` must be a number.
 
 If any file is missing or invalid, retry that specific subagent (re-spawn just the failed one). After retry, verify again.
 
@@ -128,11 +131,11 @@ python3 .claude/skills/cpa-tax-prep/scripts/build_xlsx.py "{OUTPUT_DIR}/{year}_t
 ```
 
 This script:
-- Creates an 8-tab workbook with proper formatting (blue headers, currency formatting, bold totals)
+- Creates the sheets listed in [Output Templates](../../skills/cpa-tax-prep/references/output-templates.md) with blue headers, currency formatting, and bold totals
 - Uses SUM formulas for totals (not hardcoded sums)
 - Wires Summary tab totals to other tabs via cross-sheet formulas
 - Runs recalc.py automatically
-- Prints a JSON result summary with computed totals
+- Prints a JSON result summary with the reported sheet count in `tabs` and computed totals
 
 **Do NOT write any openpyxl code.** The builder script handles all spreadsheet creation deterministically.
 
@@ -150,7 +153,7 @@ This checks:
 - Every data cell in the xlsx matches the JSON
 - Row counts match (no missing or extra rows)
 - Totals from SUM formulas match expected sums
-- All 8 tabs exist
+- All sheets required by the validator exist
 
 If validation fails, review the error details. Fix the JSON (either edit it directly or re-run the failing subagent + merge) and re-run steps 6–7.
 
@@ -170,13 +173,14 @@ Create `{OUTPUT_DIR}/{year} CPA Summary.md`:
 ## Annual Totals
 | Category | Amount |
 |----------|--------|
-| Gross Income | ${total} |
+| Gross Business Income | ${total} |
+| Interest Income | ${total} |
 | Business Expenses | ${total} |
 | Home Office Deduction | ${total} |
 | Health Insurance | ${total} |
 | Est. Taxes (Federal) | ${total} |
 | Est. Taxes (State) | ${total} |
-| Retirement Contributions | ${total} |
+| Retirement | ${total} |
 
 ## Attached Documents
 - {year} CPA Tax Package.xlsx — Full detailed breakdown
@@ -192,7 +196,9 @@ Create `{OUTPUT_DIR}/{year} CPA Summary.md`:
 {numbered list from summary.cpa_notes — informational context for CPA}
 ```
 
-Use the totals from the JSON (or from the builder's output) to populate the summary — don't re-derive them from the source files. The questions/notes split comes from the JSON `summary.cpa_questions` and `summary.cpa_notes` arrays (separated automatically by the merge script based on "ASK CPA" prefix).
+Use the built workbook or the builder's reported totals to fill the summary. The builder reports gross business income in `totals.income` and interest in `totals.interest`. Use the separate federal and state amounts from the validated Summary sheet or the current-year data in `estimated_taxes.payments`. For payment data, sum `IRS` payments for federal and include every state authority in the state sum. The builder's `totals.estimated_taxes` combines the federal and state amounts.
+
+The merge script puts entries containing `ASK CPA` anywhere in the text into `summary.cpa_questions`. The match is case-insensitive. It puts the remaining entries into `summary.cpa_notes`.
 
 ### Step 9: Final Checklist
 
@@ -203,14 +209,14 @@ Present to the user:
 
 ### Deliverables (in {OUTPUT_DIR}/)
 - **{year}_tax_data.json** — Structured data (source of truth)
-- **{year} CPA Tax Package.xlsx** — Spreadsheet with 8 tabs
+- **{year} CPA Tax Package.xlsx** — Validated workbook
 - **{year} CPA Summary.md** — One-page overview
 
 ### Validation
 - [ ] `validate_xlsx.py` passed: {checks} checks, {errors} errors
 - [ ] Income total: ${X}
 - [ ] Expenses total: ${X}
-- [ ] All 8 tabs populated
+- [ ] Required sheets present and validated
 - [ ] ASK CPA items listed
 - [ ] Supporting PDFs organized
 
@@ -234,7 +240,7 @@ Ask the user if they want to:
 
 ## Behavior
 
-- Read tax-data-schema.md carefully before filling template — each subagent gets only its relevant schema section
+- Give each subagent the shared schema Rules and the section schema for each file it writes
 - Never write openpyxl code directly — always use build_xlsx.py
 - If any data is missing, note it in `_cpa_items` rather than omitting the field
 - If validation fails, fix the JSON and re-run — don't modify the builder script

@@ -140,7 +140,7 @@ After all sections are reviewed:
 
 1. Copy reviewed files from `{RAW_DIR}/` to `{FINAL_DIR}/` with any corrections applied
 2. Update intake.md status to "Review Complete"
-3. Present final summary:
+3. Present the final summary. Keep gross business income separate from interest. Include the interest row only if the reviewed sources supply interest.
 
 ```markdown
 ## Review Complete
@@ -148,7 +148,8 @@ After all sections are reviewed:
 ### Final Totals
 | Category | Amount |
 |----------|--------|
-| Gross Income | ${X} |
+| Gross Business Income | ${X} |
+| Interest Income | ${X} |
 | Business Expenses | ${X} |
 | Home Office Deduction | ${X} |
 | Health Insurance | ${X} |

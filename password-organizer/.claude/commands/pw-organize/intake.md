@@ -50,7 +50,7 @@ Read the output JSON and note:
 - Total entry count
 - Unique email addresses found (these will drive the identity questions)
 - Unique domains (top services)
-- Entry type breakdown
+- Entry type breakdown from `stats.entry_types`
 
 **Hold all findings in context** — Use findings to drive the interview in Step 4.
 
@@ -58,20 +58,22 @@ Read the output JSON and note:
 
 Read the existing `{INTAKE}` and check `<!-- STATUS: -->` markers:
 
+For a file with markers, add or refresh `Sections Completed` using the rule in Step 4. Replace any existing numeric value.
+
 - **All `complete`** → Intake is done. Tell the user what's captured and suggest running `/pw-organize:categorize {session}`. Stop here.
 - **Mix of `complete` and `pending`** → Resuming a broken session. Summarize what's already captured, then continue from the first `pending` section in Step 4.
 - **All `pending`** → Fresh start. Proceed to Step 4 from the beginning.
 
 ### Step 4: Interview
 
-6 sections, each following this pattern:
+Follow this pattern for each marked section:
 1. **Lead with findings** — Present what you discovered from the CSV ("I found these emails...")
 2. **Confirm or correct** — Let the user confirm, adjust, or add details
 3. **Fall back to questions** — Only ask from scratch when no data was found
 4. **Save immediately** — After the user confirms, `Edit` that section in `{INTAKE}`:
    - Replace the section content with confirmed data
    - Flip `<!-- STATUS: pending -->` to `<!-- STATUS: complete -->`
-   - Update the header's `Sections Completed` count
+   - Write `Sections Completed` as the number of `complete` markers over the total number of `complete` and `pending` markers
    - Update the `Last Updated` date
 
 Ask one section at a time. Wait for the user's response before moving to the next.
@@ -125,7 +127,7 @@ Save as a table:
 | personal | Personal | Personal accounts, entertainment, social media |
 | business | Business | SaaS tools, dev tools, business finance |
 | clients | Clients | Past client accounts to archive |
-| unknown | Unknown | Items needing manual sorting |
+| unknown | Unknown | Optional vault for items needing manual sorting |
 ```
 
 #### Section 4: Categorization Rules
@@ -147,7 +149,7 @@ If no explicit rules: note "No additional rules — rely on email/domain matchin
 - What to do with truly ambiguous items? (Flag for review — this is always the default)
 - Should shared services (e.g., Amazon used for both) be duplicated or assigned to one vault?
 - Any passwords to exclude entirely? (e.g., test accounts, throwaway accounts)
-- What about entries with no URL and no username — just a title?
+- Which configured vault key should hold entries with no identifying data until review?
 
 Save preferences as bullet points.
 
@@ -165,7 +167,7 @@ After confirmation, also update the Statistics section in intake.md with the CSV
 ### Step 5: Wrap Up
 
 1. Set the header `Status` to `Complete`
-2. Set `Sections Completed` to `6/6`
+2. Refresh `Sections Completed` from the markers using the rule in Step 4
 3. Update `Last Updated` date
 4. Tell the user:
    - What's captured in intake.md

@@ -4,7 +4,6 @@
 > **Created**: {{DATE}}
 > **Last Updated**: {{DATE}}
 > **Status**: In Progress
-> **Sections Completed**: 0/9
 
 ## Filer
 <!-- STATUS: pending -->

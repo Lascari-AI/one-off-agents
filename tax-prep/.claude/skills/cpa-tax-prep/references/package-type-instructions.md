@@ -1,6 +1,6 @@
 # Package Type-Specific Instructions
 
-The orchestrator selects the appropriate block based on section name and passes it to the `tax-package` subagent.
+The orchestrator matches the manifest's instruction block key to a heading below and passes that block to the `tax-package` subagent. Each output's section key selects its schema.
 
 ---
 
@@ -35,7 +35,7 @@ Extract personal deduction items from the finalized Personal Deductions file:
 Output an array of deduction objects. Each has:
 - `type` — Deduction type (Rent, Utilities, Internet, etc.)
 - `vendor` — Vendor/payee name
-- `monthly_amount` — Monthly amount if recurring (number, or omit if not applicable)
+- `monthly_amount` — Monthly amount if recurring (number, or string if varied). Omit when it does not apply.
 - `annual_total` — Annual total (number, required)
 - `payment_method` — How it was paid (string)
 - `notes` — Additional notes (optional string)
@@ -73,7 +73,7 @@ Extract estimated tax payments AND retirement contribution data from the finaliz
 - **contributions** — Array of retirement contribution objects. Each has: `account_type`, `institution`, `amount` (number), `date`, `tax_year`. May be empty array if no contributions were made.
 - **notes** — Array of strings with retirement-related notes.
 
-Write both files. The estimated_taxes output goes to the output path. The retirement output goes to the same directory with filename `retirement.json`.
+Write both files to the paths supplied for their respective section keys. Each file contains its own section key and `_cpa_items` array.
 
 ---
 

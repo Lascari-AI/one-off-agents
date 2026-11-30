@@ -47,8 +47,8 @@ Read these files to determine current counts and existing names:
 3. Read `.claude/skills/cpa-tax-prep/scripts/merge_sections.py` — note the `EXPECTED_SECTIONS` dict keys
 4. Read `.claude/skills/cpa-tax-prep/scripts/validate_xlsx.py` — note the `expected_tabs` list
 5. Read `.claude/skills/cpa-tax-prep/scripts/build_xlsx.py` — note the `totals_labels` list and `"tabs"` count
-6. Read `.claude/skills/cpa-tax-prep/references/intake-template.md` — note the "Sections Completed: 0/N" count
-7. Read `.claude/skills/cpa-tax-prep/SKILL.md` — note the tab count mentioned in the commands table and spreadsheet table
+6. Read `.claude/skills/cpa-tax-prep/references/intake-template.md` and count the marked sections
+7. Read `.claude/skills/cpa-tax-prep/SKILL.md` and note the sheets in the Spreadsheet Output table
 
 Store these as reference values for collision checking and count incrementing.
 
@@ -183,7 +183,7 @@ Present a complete summary of every file to be created or modified:
 - `references/output-templates.md` — Append `### Tab: {Title}` layout
 - `references/package-type-instructions.md` — Append `## {snake_case}` instruction block
 - `references/cpa-checklist.md` — Add {N} checklist items
-- `references/intake-template.md` — Add new section, update 0/N counter {if applicable}
+- `references/intake-template.md` — Add a section with a pending marker {if applicable}
 
 #### Python Scripts (surgical edits)
 - `scripts/merge_sections.py` — Add to `EXPECTED_SECTIONS` dict + `result` dict
@@ -196,7 +196,7 @@ Present a complete summary of every file to be created or modified:
 - `commands/cpa-tax-prep/package.md` — Add to section manifest (Step 2) + expected file count (Step 4)
 
 #### Documentation
-- `skills/cpa-tax-prep/SKILL.md` — Update tab count, add tab to spreadsheet table, update file structure
+- `skills/cpa-tax-prep/SKILL.md` — Add the sheet to the Spreadsheet Output table and update the file structure
 - `ARCHITECTURE.md` — Update section references
 ```
 
@@ -232,7 +232,6 @@ Make all edits in this order. For each file, read it first, then apply the edit.
 
 7. **`intake-template.md`** (if adding intake section):
    - Insert a new `## {Section Name}` with `<!-- STATUS: pending -->` marker and `_Not yet discussed._` placeholder — add before the `## Documents Provided` section
-   - Update the `Sections Completed: 0/N` counter to `0/{N+1}`
    - Add a new checkbox to the `## Documents Provided` list
 
 #### 8b. Python scripts (surgical edits)
@@ -272,14 +271,13 @@ Make all edits in this order. For each file, read it first, then apply the edit.
     - In Step 7 (Aggregate into Raw Files), add a bullet for the new raw file
 
 13. **`package.md`** (if adding packaging section):
-    - In Step 2 (Build Section Manifest), add a new row to the subagent table
+    - In Step 2 (Build Section Manifest), add a row with the job name, instruction block key, and section key for each output
     - In Step 4 (Verify Section JSONs), add the new filename to the expected files list
-    - Update the subagent count in Step 3 and file count in Step 4 if they are mentioned numerically
+    - Update the job and output file counts in Steps 2 and 4
 
 #### 8d. Documentation
 
 14. **`SKILL.md`**:
-    - Update the tab count in the `/cpa-tax-prep:package` row of the Commands table (e.g., "8 tabs" → "9 tabs")
     - Add a new row to the Spreadsheet Output table
     - If adding a new extraction type, add the extraction output to the File Structure tree
     - If adding a new source documents subfolder, add it to the File Structure tree
@@ -287,7 +285,7 @@ Make all edits in this order. For each file, read it first, then apply the edit.
 
 15. **`ARCHITECTURE.md`**:
     - If adding a new section JSON, add it to the `output/sections/` listing in the Phase 4 diagram
-    - Update any references to section/tab counts (e.g., "7 section JSONs", "8-tab xlsx")
+    - Update references to the section JSONs
 
 ### Step 9: Verification
 
@@ -308,11 +306,9 @@ After all edits are complete, run these checks:
    - Verify `validate_{SNAKE}` function exists in `validate_xlsx.py`
    - If extraction type was added: verify `{document-type}` appears in `extraction-schema.md` front matter enum and in `extract-type-instructions.md`
 
-3. **Count consistency**:
-   - Count the actual number of tabs in `validate_xlsx.py` `expected_tabs` list
-   - Confirm the `"tabs"` number in `build_xlsx.py` matches
-   - Confirm the tab count in `SKILL.md` matches
-   - If intake section was added: count `<!-- STATUS: pending -->` markers in `intake-template.md` and confirm `0/N` matches
+3. **Workbook and intake consistency**
+   - If a sheet was added, build a synthetic workbook with data for the new section. Compare its sheet names with the validator's `expected_tabs` and the `### Tab:` headings in `output-templates.md`. Confirm the builder's reported `tabs` equals the number of sheets in the workbook.
+   - If an intake section was added, initialize a test intake and run the intake command. Verify that the new pending marker is included in `Sections Completed`.
 
 4. **Present final report**:
 
@@ -324,11 +320,11 @@ After all edits are complete, run these checks:
 
 ### Verification
 - [ ] merge_sections.py — syntax OK, {SNAKE} in EXPECTED_SECTIONS
-- [ ] build_xlsx.py — syntax OK, build_{SNAKE}_tab() exists, tabs = {N}
+- [ ] build_xlsx.py — syntax OK, build_{SNAKE}_tab() exists
 - [ ] validate_xlsx.py — syntax OK, validate_{SNAKE}() exists, {TITLE} in expected_tabs
 - [ ] init-session.py — syntax OK {if modified}
-- [ ] Tab count consistent: {N} across build_xlsx.py, validate_xlsx.py, SKILL.md
-- [ ] Intake section count: {M} {if applicable}
+- [ ] Synthetic workbook sheets match the validator and documented headings. The reported count matches the workbook.
+- [ ] Intake progress includes the added section {if applicable}
 
 ### Next Steps
 - Run `/cpa-tax-prep:extract` and `/cpa-tax-prep:package` on a test year to verify end-to-end
@@ -341,7 +337,7 @@ After all edits are complete, run these checks:
 - **Section-only** (new tab from already-extracted data): Skip Step 3 and all extraction edits in Step 8. Only modify tax-data-schema.md, output-templates.md, package-type-instructions.md, build_xlsx.py, validate_xlsx.py, merge_sections.py, package.md, SKILL.md, ARCHITECTURE.md, and optionally cpa-checklist.md.
 - **Naming conflicts**: Detected in Step 2 — loop until a unique name is chosen.
 - **Tab count**: Read dynamically from `expected_tabs` in Step 1 — never assume a specific count.
-- **Intake section count**: Read the `0/N` counter from `intake-template.md` in Step 1 — increment N by 1 if adding a section.
+- **Intake section count**. Derive progress from the complete and pending markers, including any added section.
 - **Bundled sections**: If the new vertical produces multiple JSON files (like `estimated_taxes_and_retirement`), handle the one-to-many pattern: one subagent, multiple output files, multiple entries in EXPECTED_SECTIONS.
 
 ## Behavior
