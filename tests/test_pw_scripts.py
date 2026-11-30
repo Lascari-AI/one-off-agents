@@ -11,6 +11,7 @@ regexes parse, so a fix for the bold format, the tight separator row or
 the email/domain conflict does not change these pins.
 """
 
+import csv
 import json
 import re
 import shutil
@@ -128,6 +129,56 @@ def test_build_export_csvs(export_session):
     assert len(gen.findall(files["summary.md"])) == 1
     files["summary.md"] = gen.sub("> **Generated**: <DATE>", files["summary.md"])
     assert_snapshot("pw_build", {"proc": proc_dict(export_session["build"]), "files": files})
+
+
+@pytest.mark.parametrize("business_label", ["Business Emails", "**Business Emails**"],
+                         ids=["plain", "bold"])
+@pytest.mark.parametrize("reuse_parsed", [False, True], ids=["fresh", "saved"])
+def test_blank_business_emails_keep_personal_rows_out_of_business_export(
+    tmp_path, run, business_label, reuse_parsed,
+):
+    (tmp_path / "source.csv").write_text(
+        "Title,Url,Username,Password\n"
+        "Primary,https://mail.example,primary@home.example,synthetic-primary\n"
+        "Family,https://shop.example,family@home.example,synthetic-family\n"
+        "Work,https://wiki.work.example,work-user,synthetic-work\n"
+    )
+    (tmp_path / "intake.md").write_text(f"""\
+## Identity
+<!-- STATUS: complete -->
+- {business_label}:
+- Personal Emails: primary@home.example, family@home.example
+- Business Domains: work.example
+
+## Vault Categories
+<!-- STATUS: complete -->
+| Key | Display Name | Description |
+| --- | --- | --- |
+| personal | Personal | Personal accounts |
+| business | Business | Work accounts |
+""")
+
+    parsed = run(PARSE, "--source-dir", ".", "--output", "parsed.json")
+    assert parsed.returncode == 0, parsed.stderr
+    apply_args = ("--entries", "parsed.json", "--intake", "intake.md")
+    if reuse_parsed:
+        first = run(APPLY, *apply_args, "--output", "previous-rules.json")
+        assert first.returncode == 0, first.stderr
+
+    applied = run(APPLY, *apply_args, "--output", "reviewed.json")
+    assert applied.returncode == 0, applied.stderr
+    exported = run(BUILD, "--reviewed", "reviewed.json", "--output-dir", "output")
+    assert exported.returncode == 0, exported.stderr
+
+    with (tmp_path / "output" / "business.csv").open(newline="") as business:
+        assert [(row["Username"], row["Password"]) for row in csv.DictReader(business)] == [
+            ("work-user", "synthetic-work"),
+        ]
+    with (tmp_path / "output" / "personal.csv").open(newline="") as personal:
+        assert [(row["Username"], row["Password"]) for row in csv.DictReader(personal)] == [
+            ("primary@home.example", "synthetic-primary"),
+            ("family@home.example", "synthetic-family"),
+        ]
 
 
 def test_validate_export_pass(export_session):
