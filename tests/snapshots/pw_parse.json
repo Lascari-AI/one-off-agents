@@ -1,0 +1,213 @@
+{
+  "proc": {
+    "returncode": 0,
+    "stdout": "Parsing: 1password-personal.csv\n  Found 9 entries\nParsing: 1password-work.csv\n  Found 2 entries\n\nParsed 11 entries from 2 file(s)\nUnique emails: 6\nUnique domains: 10\nEntry types: {'Login': 10, 'Secure Note': 1}\nOutput: s/working/parsed_entries.json\n",
+    "stderr": ""
+  },
+  "parsed": {
+    "stats": {
+      "total_entries": 11,
+      "unique_emails": [
+        "bob@clientco.example",
+        "family@family.example",
+        "jane.personal@personal.example",
+        "jane@acme.example",
+        "jane@family.example",
+        "shopper@example.net"
+      ],
+      "unique_domains": [
+        "bank.example",
+        "code.example",
+        "forum.example.org",
+        "mail.acme.example",
+        "mail.personal.example",
+        "othercorp.example",
+        "portal.clientco.example",
+        "shop.example.net",
+        "stream.example",
+        "wiki.acme.example"
+      ],
+      "entry_types": {
+        "Login": 10,
+        "Secure Note": 1
+      },
+      "source_files": [
+        "1password-personal.csv",
+        "1password-work.csv"
+      ],
+      "headers": [
+        "Title",
+        "Url",
+        "Username",
+        "Password",
+        "Notes",
+        "OTPAuth",
+        "Type",
+        "Tags"
+      ]
+    },
+    "entries": [
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 2,
+        "_parsed_domain": "mail.personal.example",
+        "_parsed_email": "jane.personal@personal.example",
+        "original_row": {
+          "Title": "Gmail",
+          "Url": "https://mail.personal.example",
+          "Username": "Jane.Personal@Personal.example",
+          "Password": "fixture-pw-01",
+          "Notes": "",
+          "OTPAuth": "",
+          "Type": "Login"
+        }
+      },
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 3,
+        "_parsed_domain": "stream.example",
+        "_parsed_email": "family@family.example",
+        "original_row": {
+          "Title": "Netflix",
+          "Url": "https://stream.example",
+          "Username": "family@family.example",
+          "Password": "fixture-pw-02",
+          "Notes": "Shared, with family",
+          "OTPAuth": "",
+          "Type": "Login"
+        }
+      },
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 4,
+        "_parsed_domain": "code.example",
+        "_parsed_email": "",
+        "original_row": {
+          "Title": "GitHub",
+          "Url": "code.example",
+          "Username": "jane-dev",
+          "Password": "fixture-pw-03",
+          "Notes": "",
+          "OTPAuth": "otpauth://totp/GitHub:jane?secret=FIXTURE",
+          "Type": "Login"
+        }
+      },
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 5,
+        "_parsed_domain": "mail.acme.example",
+        "_parsed_email": "jane@acme.example",
+        "original_row": {
+          "Title": "Acme Mail",
+          "Url": "https://mail.acme.example/login",
+          "Username": "jane@acme.example",
+          "Password": "fixture-pw-04",
+          "Notes": "Line one\nLine two",
+          "OTPAuth": "",
+          "Type": "Login"
+        }
+      },
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 6,
+        "_parsed_domain": "wiki.acme.example",
+        "_parsed_email": "",
+        "original_row": {
+          "Title": "Acme Wiki",
+          "Url": "https://wiki.acme.example",
+          "Username": "wiki-admin",
+          "Password": "fixture-pw-05",
+          "Notes": "",
+          "OTPAuth": "",
+          "Type": "Login"
+        }
+      },
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 7,
+        "_parsed_domain": "portal.clientco.example",
+        "_parsed_email": "bob@clientco.example",
+        "original_row": {
+          "Title": "ClientCo Portal",
+          "Url": "https://portal.clientco.example",
+          "Username": "bob@clientco.example",
+          "Password": "fixture-pw-06",
+          "Notes": "Café access",
+          "OTPAuth": "",
+          "Type": "Login"
+        }
+      },
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 8,
+        "_parsed_domain": "othercorp.example",
+        "_parsed_email": "",
+        "original_row": {
+          "Title": "Other Corp",
+          "Url": "othercorp.example",
+          "Username": "contractor",
+          "Password": "fixture-pw-07",
+          "Notes": "",
+          "OTPAuth": "",
+          "Type": "Login"
+        }
+      },
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 9,
+        "_parsed_domain": "",
+        "_parsed_email": "",
+        "original_row": {
+          "Title": "Wifi Note",
+          "Url": "",
+          "Username": "",
+          "Password": "",
+          "Notes": "Router is in the closet",
+          "OTPAuth": "",
+          "Type": "Secure Note"
+        }
+      },
+      {
+        "_source_file": "1password-personal.csv",
+        "_row_number": 10,
+        "_parsed_domain": "shop.example.net",
+        "_parsed_email": "shopper@example.net",
+        "original_row": {
+          "Title": "Random Shop",
+          "Url": "https://shop.example.net",
+          "Username": "shopper@example.net",
+          "Password": "fixture-pw-08",
+          "Notes": "",
+          "OTPAuth": "",
+          "Type": "Login"
+        }
+      },
+      {
+        "_source_file": "1password-work.csv",
+        "_row_number": 2,
+        "_parsed_domain": "forum.example.org",
+        "_parsed_email": "jane@family.example",
+        "original_row": {
+          "Title": "Old Forum",
+          "Url": "http://forum.example.org",
+          "Username": "jane@family.example",
+          "Password": "fixture-pw-09",
+          "Tags": "old,forum"
+        }
+      },
+      {
+        "_source_file": "1password-work.csv",
+        "_row_number": 3,
+        "_parsed_domain": "bank.example",
+        "_parsed_email": "",
+        "original_row": {
+          "Title": "Bank",
+          "Url": "https://www.bank.example",
+          "Username": "",
+          "Password": "fixture-pw-10",
+          "Tags": "finance"
+        }
+      }
+    ]
+  }
+}

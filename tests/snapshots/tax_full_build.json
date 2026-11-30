@@ -1,0 +1,21 @@
+{
+  "returncode": 0,
+  "stdout": {
+    "status": "success",
+    "output": "pkg.xlsx",
+    "tabs": 8,
+    "totals": {
+      "income": 64520.61,
+      "interest": 45.53,
+      "business_expenses": 5096.88,
+      "home_office": 3742.12,
+      "health_insurance": 4882.8,
+      "estimated_taxes": 12280.5,
+      "retirement": 13000.0
+    },
+    "recalc": {
+      "error": "LibreOffice macro not configured properly"
+    }
+  },
+  "stderr": ""
+}

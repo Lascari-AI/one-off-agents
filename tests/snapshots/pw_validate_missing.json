@@ -1,0 +1,5 @@
+{
+  "returncode": 1,
+  "stdout": "{\n  \"status\": \"fail\",\n  \"checks\": 8,\n  \"errors\": [\n    {\n      \"check\": \"file_exists\",\n      \"vault\": \"clients\",\n      \"expected\": \"s/output/clients.csv\",\n      \"actual\": \"NOT FOUND\"\n    },\n    {\n      \"check\": \"total_count\",\n      \"expected\": 10,\n      \"actual\": 8\n    }\n  ],\n  \"summary\": {\n    \"expected_entries\": 10,\n    \"actual_entries\": 8,\n    \"vaults\": 3\n  }\n}\n",
+  "stderr": ""
+}

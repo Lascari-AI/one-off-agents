@@ -1,0 +1,13 @@
+{
+  "proc": {
+    "returncode": 0,
+    "stdout": "Written: business.csv (3 entries)\nWritten: clients.csv (2 entries)\nWritten: personal.csv (5 entries)\n\nSummary: s/output/summary.md\n\nResult: {\"files\": [{\"file\": \"business.csv\", \"vault_key\": \"business\", \"display_name\": \"Acme Design\", \"entries\": 3}, {\"file\": \"clients.csv\", \"vault_key\": \"clients\", \"display_name\": \"Past Clients\", \"entries\": 2}, {\"file\": \"personal.csv\", \"vault_key\": \"personal\", \"display_name\": \"Personal\", \"entries\": 5}], \"total_rows\": 10, \"excluded\": 1}\n",
+    "stderr": ""
+  },
+  "files": {
+    "business.csv": "Title,Url,Username,Password,Notes,OTPAuth,Type,Tags\r\nGitHub,code.example,jane-dev,fixture-pw-03,,otpauth://totp/GitHub:jane?secret=FIXTURE,Login,\r\nAcme Mail,https://mail.acme.example/login,jane@acme.example,fixture-pw-04,\"Line one\nLine two\",,Login,\r\nAcme Wiki,https://wiki.acme.example,wiki-admin,fixture-pw-05,,,Login,\r\n",
+    "clients.csv": "Title,Url,Username,Password,Notes,OTPAuth,Type,Tags\r\nClientCo Portal,https://portal.clientco.example,bob@clientco.example,fixture-pw-06,Café access,,Login,\r\nOther Corp,othercorp.example,contractor,fixture-pw-07,,,Login,\r\n",
+    "personal.csv": "Title,Url,Username,Password,Notes,OTPAuth,Type,Tags\r\nGmail,https://mail.personal.example,Jane.Personal@Personal.example,fixture-pw-01,,,Login,\r\nNetflix,https://stream.example,family@family.example,fixture-pw-02,\"Shared, with family\",,Login,\r\nWifi Note,,,,Router is in the closet,,Secure Note,\r\nOld Forum,http://forum.example.org,jane@family.example,fixture-pw-09,,,,\"old,forum\"\r\nBank,https://www.bank.example,,fixture-pw-10,,,,finance\r\n",
+    "summary.md": "# Password Organization Summary\n\n> **Generated**: <DATE>\n> **Total Entries**: 10\n> **Vaults**: 3\n\n## Per-Vault Breakdown\n\n| File | Vault | Entries |\n|------|-------|---------|\n| business.csv | Acme Design | 3 |\n| clients.csv | Past Clients | 2 |\n| personal.csv | Personal | 5 |\n\n## Classification Methods\n\n| Method | Count |\n|--------|-------|\n| review:excluded | 1 |\n| review:manual | 2 |\n| rule:domain-match | 2 |\n| rule:email-match | 4 |\n| rule:user-defined | 2 |\n\n## Excluded Entries: 1\n\n- Random Shop\n\n## How to Import into 1Password\n\n1. Open 1Password\n2. Create a vault for each category (if not already existing)\n3. For each CSV file above:\n   - Go to **File → Import**\n   - Select **CSV** as the format\n   - Choose the CSV file\n   - Select the target vault\n4. Verify the imported entries look correct\n"
+  }
+}

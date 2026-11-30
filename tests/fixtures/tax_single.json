@@ -1,0 +1,42 @@
+{
+  "meta": {"year": 2024, "generated_at": "2025-02-01T09:00:00", "source_files": ["final/Income 2024.md"]},
+  "summary": {
+    "filer": {"name": "Example Sole Proprietor", "business": "Example Studio", "entity": "Sole proprietor", "states": "Texas (no state income tax)", "address": "3 Fixture Lane, Example City, TX 00000"},
+    "cpa_questions": [],
+    "cpa_notes": []
+  },
+  "income": {
+    "monthly": [
+      {"month": "January", "amount": 1000, "sources": "Client A"},
+      {"month": "February", "amount": 1500.75, "sources": "Client B"}
+    ],
+    "by_source": [{"source": "Client A", "annual_total": 1000}],
+    "interest": []
+  },
+  "business_expenses": {
+    "recurring": [
+      {"vendor": "Notion", "monthly_amount": 10, "months_charged": "1/1-12/1", "annual_total": 120, "category": "Software"}
+    ],
+    "one_time": [],
+    "excluded": []
+  },
+  "personal_deductions": [],
+  "home_office": {
+    "locations": [
+      {"description": "3 Fixture Lane, Example City, TX 00000", "months": "January — December (12 months)", "months_count": 12, "office_sqft": 100, "home_sqft": 1000, "office_pct": 10, "monthly_rent": 2000, "monthly_deduction": 200, "subtotal": 2400}
+    ],
+    "notes": []
+  },
+  "estimated_taxes": {
+    "payments": [
+      {"authority": "IRS", "quarter": "Q1", "date_paid": "April 15, 2024", "amount": 500}
+    ],
+    "prior_year_payments": [],
+    "notes": []
+  },
+  "health_insurance": [],
+  "retirement": {
+    "contributions": [],
+    "notes": ["No contributions this year.", "ASK CPA: Open a SEP IRA?"]
+  }
+}
