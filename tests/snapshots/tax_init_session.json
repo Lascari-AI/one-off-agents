@@ -1,0 +1,25 @@
+{
+  "first": {
+    "returncode": 0,
+    "stdout": "Created: <ROOT>/2025 Taxes\nCreated: <ROOT>/2025 Taxes/2025 taxes write up\nCreated: <ROOT>/2025 Taxes/2025 taxes write up/output\nCreated: <ROOT>/2025 Taxes/source-documents\nCreated: <ROOT>/2025 Taxes/source-documents/bank-statements\nCreated: <ROOT>/2025 Taxes/source-documents/quarterly-estimates\nCreated: <ROOT>/2025 Taxes/source-documents/income\nCreated: <ROOT>/2025 Taxes/source-documents/health-insurance\nCreated: <ROOT>/2025 Taxes/source-documents/other\nCreated: <ROOT>/2025 Taxes/2025 taxes write up/intake.md\n\nSession initialized for 2025 tax prep.\n  Year folder: <ROOT>/2025 Taxes\n  Write-up folder: <ROOT>/2025 Taxes/2025 taxes write up\n  Intake file: <ROOT>/2025 Taxes/2025 taxes write up/intake.md\n  Output folder: <ROOT>/2025 Taxes/2025 taxes write up/output\n  Source documents: <ROOT>/2025 Taxes/source-documents\n",
+    "stderr": ""
+  },
+  "created": [
+    "2025 Taxes/",
+    "2025 Taxes/2025 taxes write up/",
+    "2025 Taxes/2025 taxes write up/intake.md",
+    "2025 Taxes/2025 taxes write up/output/",
+    "2025 Taxes/source-documents/",
+    "2025 Taxes/source-documents/bank-statements/",
+    "2025 Taxes/source-documents/health-insurance/",
+    "2025 Taxes/source-documents/income/",
+    "2025 Taxes/source-documents/other/",
+    "2025 Taxes/source-documents/quarterly-estimates/"
+  ],
+  "intake_md": "# Tax Prep Intake — 2025\n\n> **Filer**: Example Tax Filer\n> **Created**: <DATE>\n> **Last Updated**: <DATE>\n> **Status**: In Progress\n> **Sections Completed**: 0/9\n\n## Filer\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Accounts\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Special Considerations\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Home Office\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Health Insurance\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Internet / Utilities\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Quarterly Estimated Taxes\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Retirement\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Income\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Documents Provided\n- [ ] Bank statements\n- [ ] Income docs\n- [ ] Quarterly estimates\n- [ ] Health insurance docs\n- [ ] Home office info\n- [ ] Retirement records\n\n## Missing Documents\n_To be determined during interview._\n",
+  "second": {
+    "returncode": 0,
+    "stdout": "intake.md already exists at <ROOT>/2025 Taxes/2025 taxes write up/intake.md\n  Progress: 1/9 sections complete\n  8 section(s) still pending — resume available.\n\nSession initialized for 2025 tax prep.\n  Year folder: <ROOT>/2025 Taxes\n  Write-up folder: <ROOT>/2025 Taxes/2025 taxes write up\n  Intake file: <ROOT>/2025 Taxes/2025 taxes write up/intake.md\n  Output folder: <ROOT>/2025 Taxes/2025 taxes write up/output\n  Source documents: <ROOT>/2025 Taxes/source-documents\n",
+    "stderr": ""
+  }
+}

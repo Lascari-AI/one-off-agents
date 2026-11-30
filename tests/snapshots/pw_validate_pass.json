@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stdout": "{\n  \"status\": \"pass\",\n  \"checks\": 9,\n  \"errors\": [],\n  \"summary\": {\n    \"expected_entries\": 10,\n    \"actual_entries\": 10,\n    \"vaults\": 3\n  }\n}\n",
+  "stderr": ""
+}

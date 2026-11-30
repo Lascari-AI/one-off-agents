@@ -1,0 +1,9 @@
+{
+  "returncode": 0,
+  "stdout": {
+    "status": "pass",
+    "checks": 30,
+    "errors": []
+  },
+  "stderr": ""
+}

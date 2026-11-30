@@ -1,0 +1,117 @@
+{
+  "year": 2025,
+  "source_files": "final/Income 2025.md, final/Expenses Acme LLC 2025.md,final/Estimated Taxes 2025.md",
+  "filer": {
+    "name": "Example Tax Filer",
+    "business": "Acme LLC",
+    "entity": "Single-member LLC",
+    "states": "California",
+    "filing_status": "Single, no dependents",
+    "address": "2 Fixture Lane, Example City, CA 00000",
+    "address_change": "Moved Sep 1, 2025 from 1 Fixture Lane, Example City, CA 00000",
+    "phone": "916-555-0100",
+    "email": "jane@example.com"
+  },
+  "sections": {
+    "income.json": {
+      "income": {
+        "monthly": [
+          {"month": "January", "amount": 7369.87, "sources": "Stripe ($2,888.42 + $241.45), Gusto"},
+          {"month": "February", "amount": 6100.0, "sources": "Gusto"},
+          {"month": "March", "amount": 0, "sources": ""},
+          {"month": "April", "amount": 5250.5, "sources": "Stripe"},
+          {"month": "May", "amount": 5000, "sources": "Gusto"},
+          {"month": "June", "amount": 5000, "sources": "Gusto"},
+          {"month": "July", "amount": 4800.25, "sources": "Gusto"},
+          {"month": "August", "amount": 5100, "sources": "Gusto"},
+          {"month": "September", "amount": 5200, "sources": "Gusto"},
+          {"month": "October", "amount": 5300, "sources": "Gusto"},
+          {"month": "November", "amount": 5400, "sources": "Gusto"},
+          {"month": "December", "amount": 9999.99, "sources": "Gusto + year-end bonus"}
+        ],
+        "by_source": [
+          {"source": "Gusto deposits", "annual_total": 61999.99},
+          {"source": "Stripe payouts", "annual_total": 8520.62}
+        ],
+        "interest": [
+          {"source": "Amex High-Yield Savings (1099-INT)", "amount": 33.03},
+          {"source": "Ally Savings (1099-INT)", "amount": 12.5}
+        ]
+      },
+      "_cpa_items": [
+        "NOTE: March had no deposits (client paused work).",
+        "ASK CPA: Is the December bonus self-employment income?"
+      ]
+    },
+    "business_expenses.json": {
+      "business_expenses": {
+        "recurring": [
+          {"vendor": "Adobe Creative Cloud", "monthly_amount": 59.99, "months_charged": "1/3-12/3 (12 months)", "annual_total": 719.88, "category": "Software & Subscriptions"},
+          {"vendor": "Claude.ai (Anthropic)", "monthly_amount": "$20→$200 (varied)", "months_charged": "1/23, 2/24, 3/24", "annual_total": 420.0, "category": "Software & Subscriptions"},
+          {"vendor": "Comcast Business", "monthly_amount": 120, "months_charged": "12 months", "annual_total": 1440, "category": "Internet"}
+        ],
+        "one_time": [
+          {"date": "1/2", "vendor": "Lex.page", "amount": 18.0, "category": "Software & Subscriptions", "description": "AI writing tool"},
+          {"date": "6/15", "vendor": "Apple", "amount": 2499.0, "category": "Equipment"}
+        ],
+        "excluded": [
+          {"date": "1/3", "payee": "IRS (USATAXPYMT)", "amount": 1760.0, "notes": "Prior-year federal tax payment"},
+          {"date": "2/1", "payee": "Owner Draw", "amount": 3000, "notes": "Transfer to personal"},
+          {"date": "3/1", "payee": "Owner Draw", "amount": 2500, "notes": "Transfer to personal"}
+        ]
+      },
+      "_cpa_items": ["ASK CPA: Should the laptop be depreciated or expensed?"]
+    },
+    "personal_deductions.json": {
+      "personal_deductions": [
+        {"type": "Rent (Jan-Aug)", "vendor": "Old house — 1 Fixture Lane", "monthly_amount": 3350.0, "annual_total": 26800.0, "payment_method": "ACH", "notes": "8 months × $3,350"},
+        {"type": "Rent (Sep-Dec)", "vendor": "New house — 2 Fixture Lane", "monthly_amount": 3600, "annual_total": 14400, "payment_method": "Check"},
+        {"type": "Charity", "vendor": "Food Bank", "annual_total": 250.0, "payment_method": "Card", "notes": "One gift"}
+      ]
+    },
+    "home_office.json": {
+      "home_office": {
+        "locations": [
+          {"description": "1 Fixture Lane, Example City, CA 00000", "months": "January — August (8 months)", "months_count": 8, "office_sqft": 115, "home_sqft": 1285, "office_pct": 8.95, "monthly_rent": 3350.0, "monthly_deduction": 299.83, "subtotal": 2398.6},
+          {"description": "2 Fixture Lane, Example City, CA 00000", "months": "September — December (4 months)", "months_count": 4, "office_sqft": 140, "home_sqft": 1500, "office_pct": 9.33, "monthly_rent": 3600, "monthly_deduction": 335.88, "subtotal": 1343.52}
+        ],
+        "notes": ["Actual rent at old house was $3,350/mo.", "Office is a dedicated room."]
+      },
+      "_cpa_items": ["NOTE: Home office spans two homes after the Sep 1 move."]
+    },
+    "estimated_taxes.json": {
+      "estimated_taxes": {
+        "payments": [
+          {"authority": "IRS", "quarter": "Q1", "date_paid": "April 14, 2025", "amount": 3340.0, "confirmation": "000000000000001"},
+          {"authority": "California", "quarter": "Q1", "date_paid": "April 14, 2025", "amount": 900},
+          {"authority": "IRS", "quarter": "Q2", "date_paid": "June 16, 2025", "amount": 3340.0, "confirmation": "000000000000002"},
+          {"authority": "IRS", "quarter": "Q3", "date_paid": "September 15, 2025", "amount": 3500.5},
+          {"authority": "California", "quarter": "Q2", "date_paid": "June 16, 2025", "amount": 1200}
+        ],
+        "prior_year_payments": [
+          {"authority": "IRS", "date_paid": "January 3, 2025", "amount": 1760.0, "notes": "Likely 2024 Q4 or balance due"},
+          {"authority": "California", "date_paid": "January 3, 2025", "amount": 400}
+        ],
+        "notes": ["Q4 payment dated Jan 7, 2026 applies to tax year 2025"]
+      },
+      "_cpa_items": ["NOTE: Q4 estimated tax ($4,840) paid Jan 7, 2026 — applies to 2025 tax year."]
+    },
+    "health_insurance.json": {
+      "health_insurance_items": [
+        {"provider": "Blue Shield of CA", "monthly_premium": 420.35, "start_month": "January", "end_month": "August", "months": 8, "annual_total": 3362.8, "payment_method": "ACH Bill Pay", "notes": ["Form 1095-A provided", "No APTC received"]},
+        {"provider": "Kaiser", "monthly_premium": 380, "start_month": "September", "end_month": "December", "months": 4, "annual_total": 1520, "payment_method": "Card"}
+      ],
+      "_cpa_items": []
+    },
+    "retirement.json": {
+      "retirement": {
+        "contributions": [
+          {"account_type": "SEP IRA", "institution": "Fidelity", "amount": 6000, "date": "April 10, 2026", "tax_year": "2025"},
+          {"account_type": "Roth IRA", "institution": "Vanguard", "amount": 7000.0, "date": "December 1, 2025", "tax_year": "2025"}
+        ],
+        "notes": ["SEP contribution made before the filing deadline."]
+      },
+      "_cpa_items": ["ask cpa: confirm the SEP limit for 2025."]
+    }
+  }
+}

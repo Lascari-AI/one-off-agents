@@ -1,0 +1,20 @@
+{
+  "first": {
+    "returncode": 0,
+    "stdout": "Created: <ROOT>/my-passwords\nCreated: <ROOT>/my-passwords/source-files\nCreated: <ROOT>/my-passwords/working\nCreated: <ROOT>/my-passwords/output\nCreated: <ROOT>/my-passwords/working/intake.md\n\nSession initialized for password organization.\n  Session folder: <ROOT>/my-passwords\n  Source files: <ROOT>/my-passwords/source-files\n  Working dir: <ROOT>/my-passwords/working\n  Output dir: <ROOT>/my-passwords/output\n  Intake file: <ROOT>/my-passwords/working/intake.md\n",
+    "stderr": ""
+  },
+  "created": [
+    "my-passwords/",
+    "my-passwords/output/",
+    "my-passwords/source-files/",
+    "my-passwords/working/",
+    "my-passwords/working/intake.md"
+  ],
+  "intake_md": "# Password Organizer Intake — my-passwords\n\n> **User**: TBD\n> **Created**: <DATE>\n> **Last Updated**: <DATE>\n> **Status**: In Progress\n> **Sections Completed**: 0/6\n\n## Identity\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Past Clients\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Vault Categories\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Categorization Rules\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Handling Preferences\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Confirmation\n<!-- STATUS: pending -->\n_Not yet discussed._\n\n## Source Files\n- [ ] CSV export(s) placed in source-files/\n\n## Statistics\n_To be populated during intake._\n",
+  "second": {
+    "returncode": 0,
+    "stdout": "intake.md already exists at <ROOT>/my-passwords/working/intake.md\n  Progress: 2/6 sections complete\n  4 section(s) still pending — resume available.\n\nSession initialized for password organization.\n  Session folder: <ROOT>/my-passwords\n  Source files: <ROOT>/my-passwords/source-files\n  Working dir: <ROOT>/my-passwords/working\n  Output dir: <ROOT>/my-passwords/output\n  Intake file: <ROOT>/my-passwords/working/intake.md\n",
+    "stderr": ""
+  }
+}
