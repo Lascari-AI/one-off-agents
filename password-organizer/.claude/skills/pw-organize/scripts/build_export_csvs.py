@@ -12,8 +12,11 @@ Usage:
 
 import argparse
 import csv
+import fcntl
+import hashlib
 import json
-import re
+import os
+import stat
 from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -28,26 +31,78 @@ VAULT_TABLE = (
 )
 
 
-def previous_vault_files(summary_path):
-    """Read the list of CSVs recorded by the previous export, including older versions."""
-    if summary_path.is_symlink() or not summary_path.is_file():
-        return set()
+def fingerprint(path):
+    info = path.lstat()
+    return [info.st_dev, info.st_ino, info.st_mtime_ns, hashlib.sha256(path.read_bytes()).hexdigest()]
 
+
+def publish(output_dir, staging, filenames):
+    # Keep recovery metadata outside the directory of importable exports.
+    manifest = output_dir.with_name(f".{output_dir.name}.vault-export.json")
+    owned = {}
+    if manifest.is_symlink():
+        raise ValueError(f"cannot replace export manifest: {manifest}")
+    if manifest.exists():
+        record = json.loads(manifest.read_text(encoding="utf-8"))
+        if record.get("format") != "vault-export-1":
+            raise ValueError(f"unrecognized export manifest: {manifest}")
+        owned = record["files"]
+
+    current = {}
+    targets = {}
+    for name in [*filenames, "summary.md"]:
+        dest = output_dir / name
+        if dest.is_symlink() or (dest.exists() and not dest.is_file()):
+            raise ValueError(f"cannot replace export destination: {dest}")
+        source = staging / name
+        mode = stat.S_IMODE(dest.stat().st_mode) if dest.exists() else 0o600
+        source.chmod(mode & 0o600)
+        targets[dest] = source
+        if name in filenames:
+            current[name] = [fingerprint(source)]
+
+    for name, identities in owned.items():
+        if name in current or Path(name).name != name or not name.endswith(".csv"):
+            continue
+        dest = output_dir / name
+        if not dest.is_symlink() and dest.is_file() and fingerprint(dest) in identities:
+            targets[dest] = None
+
+    def save_manifest(files):
+        with TemporaryDirectory(dir=manifest.parent) as temp:
+            path = Path(temp) / "manifest"
+            path.write_text(json.dumps({"format": "vault-export-1", "files": files}), encoding="utf-8")
+            path.chmod(0o600)
+            path.replace(manifest)
+
+    # Record both generations first. A retry can identify a partial export
+    # even when the next review assigns different vaults.
+    pending = dict(owned)
+    for name, identities in current.items():
+        pending[name] = owned.get(name, []) + identities
+    backups = {}
+    for index, dest in enumerate(targets):
+        if dest.exists():
+            backup = staging / f"backup-{index}"
+            os.link(dest, backup)
+            backups[dest] = backup
+    save_manifest(pending)
+    changed = []
     try:
-        summary = summary_path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        return set()
-    if not summary.startswith(f"{SUMMARY_TITLE}\n"):
-        return set()
-    _, _, table = summary.partition("\n" + "\n".join(VAULT_TABLE) + "\n")
-
-    filenames = set()
-    for line in table.split("\n"):
-        match = re.fullmatch(r"\| ([^|\x00]+\.csv) \| .* \| [0-9]+ \|", line)
-        if not match or Path(match[1]).name != match[1]:
-            break
-        filenames.add(match[1])
-    return filenames
+        for dest, source in targets.items():
+            if source is None:
+                dest.unlink()
+            else:
+                source.replace(dest)
+            changed.append(dest)
+        save_manifest(current)
+    except OSError:
+        for dest in reversed(changed):
+            if dest in backups:
+                os.replace(backups[dest], dest)
+            else:
+                dest.unlink(missing_ok=True)
+        raise
 
 
 def write_vault_csv(file, headers, entries):
@@ -87,28 +142,16 @@ def main():
 
     output_dir.mkdir(parents=True, exist_ok=True)
     summary_path = output_dir / "summary.md"
-    previous_files = previous_vault_files(summary_path)
-
-    # Finish building every output before changing any existing export.
-    with TemporaryDirectory(dir=output_dir) as staging:
-        staging_dir = Path(staging)
-        result = build_exports(entries, headers, vault_categories, staging_dir)
-        current_files = [entry["file"] for entry in result["files"]]
-
-        for filename in [*current_files, summary_path.name]:
-            destination = output_dir / filename
-            if destination.is_symlink() or (destination.exists() and not destination.is_file()):
-                parser.error(f"cannot replace export destination: {destination}")
-
-        # Keep the old summary until cleanup succeeds so a retry can find stale files.
-        for filename in sorted(previous_files.difference(current_files)):
-            stale = output_dir / filename
-            if not stale.is_symlink() and stale.is_file():
-                stale.unlink(missing_ok=True)
-
-        for filename in current_files:
-            (staging_dir / filename).replace(output_dir / filename)
-        (staging_dir / summary_path.name).replace(summary_path)
+    # Serialize publication and ownership checks for this export directory.
+    directory_fd = os.open(output_dir, os.O_RDONLY)
+    try:
+        fcntl.flock(directory_fd, fcntl.LOCK_EX)
+        with TemporaryDirectory(dir=output_dir) as staging:
+            staging_dir = Path(staging)
+            result = build_exports(entries, headers, vault_categories, staging_dir)
+            publish(output_dir.resolve(), staging_dir, [entry["file"] for entry in result["files"]])
+    finally:
+        os.close(directory_fd)
 
     for entry in result["files"]:
         print(f"Written: {entry['file']} ({entry['entries']} entries)")
@@ -176,7 +219,8 @@ def build_exports(entries, headers, vault_categories, staging_dir):
         method_counts[m] = method_counts.get(m, 0) + 1
 
     for fw in files_written:
-        summary_lines.append(f"| {fw['file']} | {fw['display_name']} | {fw['entries']} |")
+        display = " ".join(fw["display_name"].splitlines()).replace("|", r"\|")
+        summary_lines.append(f"| {fw['file']} | {display} | {fw['entries']} |")
 
     summary_lines.extend([
         "",

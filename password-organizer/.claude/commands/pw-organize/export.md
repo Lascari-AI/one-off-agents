@@ -44,6 +44,8 @@ python3 .claude/skills/pw-organize/scripts/build_export_csvs.py \
   --output-dir "{OUTPUT_DIR}"
 ```
 
+The exporter records generated file identities in a private manifest beside the output directory. On a later export, it removes retired CSVs only when their identities and contents still match. If validation reports an extra CSV from an older export or a file someone replaced, preserve it for review.
+
 ### Step 3: Validate
 
 ```bash
@@ -71,7 +73,7 @@ Check the JSON output:
 
 ### Validation
 - Total entries: {count} (matches source)
-- No duplicates found
+- Each vault contains the reviewed number of copies of each row
 - No entries missing
 - CSV format: 1Password compatible
 
