@@ -2,9 +2,8 @@
 """
 Validate exported per-vault CSV files against the reviewed data.
 
-Checks that every entry in reviewed.json appears in exactly one
-output CSV, no entries are missing or duplicated, and CSV headers
-match the original format.
+Checks that each vault CSV contains the reviewed rows with their
+expected multiplicities, and that CSV headers match the original format.
 
 Usage:
     python validate_export.py --reviewed "working/reviewed.json" \
@@ -15,7 +14,20 @@ import argparse
 import csv
 import json
 import sys
+from collections import Counter, defaultdict
+from io import StringIO
 from pathlib import Path
+
+from build_export_csvs import write_vault_csv
+
+
+def expected_row_counts(headers, entries):
+    csv_text = StringIO(newline="")
+    write_vault_csv(csv_text, headers, entries)
+    csv_text.seek(0)
+    reader = csv.reader(csv_text)
+    next(reader)  # Skip the header.
+    return Counter(tuple(row) for row in reader if row)
 
 
 def main():
@@ -37,19 +49,19 @@ def main():
     errors = []
     total_checks = 0
 
-    # Count expected entries per vault (excluding _excluded)
-    expected_by_vault = {}
+    # Group expected entries per vault (excluding _excluded)
+    expected_by_vault = defaultdict(list)
     expected_total = 0
     for entry in entries:
         vault = entry.get("vault")
         if vault == "_excluded":
             continue
-        expected_by_vault[vault] = expected_by_vault.get(vault, 0) + 1
+        expected_by_vault[vault].append(entry)
         expected_total += 1
 
     # Check each expected vault CSV exists
     actual_total = 0
-    for vault_key, expected_count in expected_by_vault.items():
+    for vault_key, expected_entries in expected_by_vault.items():
         csv_path = output_dir / f"{vault_key}.csv"
 
         # Check file exists
@@ -64,23 +76,25 @@ def main():
             continue
 
         # Read the CSV
-        with open(csv_path, "r", encoding="utf-8-sig") as f:
-            reader = csv.DictReader(f)
-            actual_headers = list(reader.fieldnames or [])
-            rows = list(reader)
+        with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.reader(f)
+            actual_headers = next(reader, [])
+            actual_rows = Counter(tuple(row) for row in reader if row)
 
         # Check headers match
-        if actual_headers != expected_headers:
+        headers_match = actual_headers == expected_headers
+        if not headers_match:
             errors.append({
                 "check": "headers_match",
                 "vault": vault_key,
-                "expected": expected_headers,
-                "actual": actual_headers,
+                "expected_columns": len(expected_headers),
+                "actual_columns": len(actual_headers),
             })
         total_checks += 1
 
-        # Check row count
-        actual_count = len(rows)
+        # Check row count and contents as one check.
+        expected_count = len(expected_entries)
+        actual_count = sum(actual_rows.values())
         actual_total += actual_count
         if actual_count != expected_count:
             errors.append({
@@ -89,6 +103,15 @@ def main():
                 "expected": expected_count,
                 "actual": actual_count,
             })
+        elif headers_match:
+            expected_rows = expected_row_counts(expected_headers, expected_entries)
+            if actual_rows != expected_rows:
+                errors.append({
+                    "check": "row_contents",
+                    "vault": vault_key,
+                    "missing": sum((expected_rows - actual_rows).values()),
+                    "unexpected": sum((actual_rows - expected_rows).values()),
+                })
         total_checks += 1
 
     # Check no extra CSV files exist that aren't in expected vaults

@@ -50,6 +50,16 @@ def previous_vault_files(summary_path):
     return filenames
 
 
+def write_vault_csv(file, headers, entries):
+    writer = csv.DictWriter(file, fieldnames=headers, extrasaction="ignore")
+    writer.writeheader()
+    for entry in entries:
+        row = entry["original_row"]
+        if not isinstance(row, dict):
+            raise ValueError("each exportable entry must have an original_row object")
+        writer.writerow(row)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Build per-vault CSV exports")
     parser.add_argument("--reviewed", required=True, help="Path to reviewed.json")
@@ -135,14 +145,7 @@ def build_exports(entries, headers, vault_categories, staging_dir):
         csv_path = staging_dir / f"{vault_key}.csv"
 
         with open(csv_path, "w", encoding="utf-8", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=headers, extrasaction="ignore")
-            writer.writeheader()
-
-            for entry in vault_entries:
-                row = entry["original_row"]
-                if not isinstance(row, dict):
-                    raise ValueError("each exportable entry must have an original_row object")
-                writer.writerow(row)
+            write_vault_csv(f, headers, vault_entries)
 
         count = len(vault_entries)
         total_rows += count
