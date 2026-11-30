@@ -80,3 +80,14 @@ def test_user_rule_sees_login_alias_column(tmp_path):
         "user rule on the Login value did not match: apply_rules ignores the Login alias"
     )
     assert entry["method"] == "rule:user-defined"
+
+
+def test_summary_uses_nonempty_title_alias(tmp_path):
+    reviewed = tmp_path / "reviewed.json"
+    reviewed.write_text(json.dumps({
+        "stats": {"headers": ["Title", "title"]},
+        "entries": [{"vault": "_excluded", "original_row": {"Title": "", "title": "Recovered title"}}],
+    }))
+    output = tmp_path / "output"
+    _run("build_export_csvs.py", ["--reviewed", str(reviewed), "--output-dir", str(output)], tmp_path)
+    assert "- Recovered title" in (output / "summary.md").read_text().splitlines()

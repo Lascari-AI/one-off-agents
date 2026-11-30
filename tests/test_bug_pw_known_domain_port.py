@@ -5,8 +5,8 @@ import pytest
 from conftest import PW_SCRIPTS
 
 
-@pytest.mark.parametrize("stored", [False, True], ids=["fresh-csv", "stored-json"])
-def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, stored):
+@pytest.mark.parametrize("prefix", ["https://", "HTTPS://", "//", None], ids=["https", "uppercase", "relative", "stored-json"])
+def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, prefix):
     intake = tmp_path / "intake.md"
     intake.write_text(
         "## Vault Categories\n"
@@ -23,7 +23,7 @@ def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, stored
     parsed = tmp_path / "parsed_entries.json"
     result = tmp_path / "rules_result.json"
 
-    if stored:
+    if prefix is None:
         parsed.write_text(json.dumps({
             "stats": {},
             "entries": [{
@@ -35,7 +35,7 @@ def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, stored
         source = tmp_path / "source-files"
         source.mkdir()
         (source / "example.csv").write_text(
-            "Title,Url,Username\nPortal,https://admin.example.test:8443/path,local-user\n",
+            f"Title,Url,Username\nPortal,{prefix}admin.example.test:8443/path,local-user\n",
             encoding="utf-8",
         )
         parse = run(PW_SCRIPTS / "parse_csv.py", "--source-dir", source, "--output", parsed)
@@ -48,5 +48,5 @@ def test_known_domain_matches_subdomain_with_explicit_port(tmp_path, run, stored
     entry, = json.loads(result.read_text(encoding="utf-8"))["entries"]
     assert entry["vault"] == "business"
     assert entry["method"] == "rule:domain-match"
-    if stored:
+    if prefix is None:
         assert entry["_parsed_domain"] == "admin.example.test:8443"

@@ -32,7 +32,7 @@ def extract_domain(url: str) -> str:
     if not url:
         return ""
     url = url.strip()
-    if not url.startswith(("http://", "https://")):
+    if not url.lower().startswith(("http://", "https://", "//")):
         url = "https://" + url
     try:
         parsed = urlparse(url)

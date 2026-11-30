@@ -125,11 +125,9 @@ def main():
         ])
         for entry in excluded:
             row = entry.get("original_row", {})
-            # Keep an explicitly empty title in the summary.
-            title = next(
-                (row[column] for column in csv_columns.TITLE_COLUMNS if column in row),
-                "Unknown",
-            )
+            title = csv_columns.first_nonempty_column(row, csv_columns.TITLE_COLUMNS)
+            if not title and not any(column in row for column in csv_columns.TITLE_COLUMNS):
+                title = "Unknown"
             summary_lines.append(f"- {title}")
 
     summary_lines.extend([
