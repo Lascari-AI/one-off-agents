@@ -5,9 +5,11 @@ Rules are applied in priority order. The first matching rule wins.
 ## Rule Priority
 
 1. **User-defined explicit rules** (from intake Section 4)
-   - Exact matches the user specified during interview
-   - Example: "Anything from clientdomain.com → Clients"
-   - These override all other rules
+   - Write each rule as `pattern → vault-key`, for example `clientdomain.com → clients`.
+   - A bare hostname matches the entry's URL host or any of its subdomains.
+   - Other patterns match text in the title, URL, username, or parsed domain without regard to case. For example, use `@gmail.com` to match text in an email address.
+   - Use a key from the Vault Categories table. The script accepts a unique case-insensitive match and uses the key as written in the table.
+   - The script skips rules with unknown or ambiguous targets. The first valid matching rule overrides the email and domain rules.
 
 2. **Email-match rules** (from intake Section 1)
    - If the entry's Username field is an email address that matches a known email:

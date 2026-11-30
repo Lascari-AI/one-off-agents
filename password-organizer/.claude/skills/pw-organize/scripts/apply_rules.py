@@ -15,6 +15,12 @@ import argparse
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
+
+
+HOSTNAME_PATTERN = re.compile(
+    r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?\.?"
+)
 
 
 def parse_intake_values(section: str, label: str, marker: str) -> list[str]:
@@ -83,6 +89,11 @@ def parse_intake(intake_path: Path) -> dict:
         data["client_emails"] = parse_intake_values(section, r"[Cc]lient [Ee]mails?", "@")
         data["client_domains"] = parse_intake_values(section, r"[Cc]lient [Dd]omains?", ".")
 
+    vault_keys = {vc["key"]: vc for vc in data["vault_categories"]}
+    vault_keys_by_case = {}
+    for key in vault_keys:
+        vault_keys_by_case.setdefault(key.casefold(), []).append(key)
+
     # Parse user-defined rules section
     rules_section = re.search(
         r"## Categorization Rules\n<!-- STATUS: complete -->\n(.*?)(?=\n## |\Z)",
@@ -90,16 +101,20 @@ def parse_intake(intake_path: Path) -> dict:
     )
     if rules_section:
         for match in re.finditer(r"[-*]\s+(.+?)→\s*(\S+)", rules_section.group(1)):
+            target = match.group(2)
+            if target not in vault_keys:
+                candidates = vault_keys_by_case.get(target.casefold(), [])
+                if len(candidates) != 1:
+                    continue
+                target = candidates[0]
             data["user_rules"].append({
                 "pattern": match.group(1).strip().lower(),
-                "vault": match.group(2).strip(),
+                "vault": target,
             })
 
     # Build email→vault mapping
     # Determine vault keys for personal/business/clients by finding
     # vault categories that match those concepts
-    vault_keys = {vc["key"]: vc for vc in data["vault_categories"]}
-
     for email in data["personal_emails"]:
         # Find a vault key that matches "personal"
         for key in vault_keys:
@@ -135,15 +150,30 @@ def parse_intake(intake_path: Path) -> dict:
     return data
 
 
+def is_domain_match(host: str, domain: str) -> bool:
+    return host == domain or host.endswith("." + domain)
+
+
 def match_domain(entry_domain: str, known_domains: dict) -> str | None:
     """Check if entry domain matches any known domain (including subdomains)."""
     if not entry_domain:
         return None
     entry_domain = entry_domain.lower()
     for domain, vault in known_domains.items():
-        if entry_domain == domain or entry_domain.endswith("." + domain):
+        if is_domain_match(entry_domain, domain):
             return vault
     return None
+
+
+def rule_hostname(url: str, parsed_domain: str) -> str:
+    """Read the host, excluding URL credentials, ports, and paths."""
+    address = url.strip() or parsed_domain
+    if not address.startswith("//") and not re.match(r"[a-z][a-z0-9+.-]*://", address):
+        address = "//" + address
+    try:
+        return (urlsplit(address).hostname or "").rstrip(".")
+    except ValueError:
+        return ""
 
 
 def apply_user_rules(entry: dict, user_rules: list) -> str | None:
@@ -153,11 +183,14 @@ def apply_user_rules(entry: dict, user_rules: list) -> str | None:
     url = (original.get("Url") or original.get("URL") or original.get("url") or "").lower()
     username = (original.get("Username") or original.get("username") or "").lower()
     domain = entry.get("_parsed_domain", "").lower()
+    host = rule_hostname(url, domain)
 
     for rule in user_rules:
         pattern = rule["pattern"]
-        # Check if pattern matches title, url, username, or domain
-        if pattern in title or pattern in url or pattern in username or pattern in domain:
+        if HOSTNAME_PATTERN.fullmatch(pattern):
+            if is_domain_match(host, pattern.rstrip(".")):
+                return rule["vault"]
+        elif pattern in title or pattern in url or pattern in username or pattern in domain:
             return rule["vault"]
     return None
 
