@@ -16,6 +16,7 @@ import json
 import re
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 # Load by path so callers can import this script directly from a file.
@@ -144,13 +145,23 @@ def parse_intake(intake_path: Path) -> dict:
     return data
 
 
+def extract_hostname(address: str) -> str:
+    """Read the host, excluding URL credentials, ports, and paths."""
+    if not address.startswith("//") and not re.match(r"[a-z][a-z0-9+.-]*://", address, re.IGNORECASE):
+        address = "//" + address
+    try:
+        return urlsplit(address).hostname or ""
+    except ValueError:
+        return ""
+
+
 def match_domain(entry_domain: str, known_domains: dict) -> str | None:
     """Check if entry domain matches any known domain (including subdomains)."""
-    if not entry_domain:
+    host = extract_hostname(entry_domain)
+    if not host:
         return None
-    entry_domain = entry_domain.lower()
     for domain, vault in known_domains.items():
-        if entry_domain == domain or entry_domain.endswith("." + domain):
+        if host == domain or host.endswith("." + domain):
             return vault
     return None
 
