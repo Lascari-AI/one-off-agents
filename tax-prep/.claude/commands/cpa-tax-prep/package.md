@@ -13,6 +13,7 @@ Produce the final CPA-ready deliverables: an xlsx spreadsheet with tabs for each
 - Output templates: `.claude/skills/cpa-tax-prep/references/output-templates.md`
 - JSON schema: `.claude/skills/cpa-tax-prep/references/tax-data-schema.md`
 - Type-specific instructions: `.claude/skills/cpa-tax-prep/references/package-type-instructions.md`
+- Section resume script: `.claude/skills/cpa-tax-prep/scripts/package_sections.py`
 - Merge script: `.claude/skills/cpa-tax-prep/scripts/merge_sections.py`
 - Build script: `.claude/skills/cpa-tax-prep/scripts/build_xlsx.py`
 - Validation script: `.claude/skills/cpa-tax-prep/scripts/validate_xlsx.py`
@@ -38,67 +39,63 @@ SECTIONS_DIR = {OUTPUT_DIR}/sections
 
 ### Step 1: Load Data
 
-1. Read `{INTAKE}` for filer info
-2. List all finalized files from `{FINAL_DIR}/` — note their exact filenames
-3. Read `.claude/skills/cpa-tax-prep/references/tax-data-schema.md` for the exact JSON schema
-4. Read `.claude/skills/cpa-tax-prep/references/package-type-instructions.md` for the type-specific instruction blocks
+1. List all finalized files from `{FINAL_DIR}/` and note their exact filenames
+2. Read `.claude/skills/cpa-tax-prep/references/tax-data-schema.md` for the exact JSON schema
+3. Read `.claude/skills/cpa-tax-prep/references/package-type-instructions.md` for the type-specific instruction blocks
 
 ### Step 2: Build Section Manifest
 
-Create a manifest of 6 subagents to spawn. Each entry maps a section to its source file(s) and output path(s):
-
-| Subagent | Section Key(s) | Source File(s) | Output File(s) |
-|----------|---------------|----------------|-----------------|
-| income | `income` | `{FINAL_DIR}/Income {year}.md` | `{SECTIONS_DIR}/income.json` |
-| business_expenses | `business_expenses` | `{FINAL_DIR}/Expenses * {year}.md` | `{SECTIONS_DIR}/business_expenses.json` |
-| personal_deductions | `personal_deductions` | `{FINAL_DIR}/Personal Deductions {year}.md` | `{SECTIONS_DIR}/personal_deductions.json` |
-| home_office | `home_office` | `{FINAL_DIR}/Personal Deductions {year}.md` + `{INTAKE}` | `{SECTIONS_DIR}/home_office.json` |
-| est_taxes_and_retirement | `estimated_taxes` + `retirement` | `{FINAL_DIR}/Estimated Taxes {year}.md` | `{SECTIONS_DIR}/estimated_taxes.json` + `{SECTIONS_DIR}/retirement.json` |
-| health_insurance | `health_insurance` | `{FINAL_DIR}/Health Insurance {year}.md` | `{SECTIONS_DIR}/health_insurance.json` |
-
-**Resume support**: Check if `{SECTIONS_DIR}/` already has valid section JSONs. If any exist and are valid JSON with the correct top-level key, skip those subagents and only spawn the missing ones. Report which sections are being reused vs regenerated.
-
-Create the sections directory:
+Run the section resume script with the tax year and writeup directory:
 
 ```bash
-mkdir -p "{SECTIONS_DIR}"
+python3 .claude/skills/cpa-tax-prep/scripts/package_sections.py \
+  --writeup-dir "{WRITEUP_DIR}" --year {year} prepare
 ```
 
-### Step 3: Spawn Parallel Subagents
+The script returns `reused` job names and a `pending` manifest. A job is reusable only when its source files and all its valid section outputs match the last successful run. The script tracks intake for every job because each job receives intake context. Report the reused and pending jobs.
 
-For each subagent in the manifest, build a **dynamic prompt** containing only the task-specific context:
-- Section name (e.g., `income`)
-- Source file path(s) (absolute paths)
-- Output file path (absolute path)
-- Tax year
-- Intake context (for home_office, include full intake; for others, just filer basics)
-- The matching section schema (selected from tax-data-schema.md)
-- The matching type-specific instruction block (selected from package-type-instructions.md by section name)
+| Job | Section Keys | Source Files |
+|-----|--------------|--------------|
+| income | `income` | `Income {year}.md` |
+| business_expenses | `business_expenses` | All `Expenses * {year}.md` files |
+| personal_deductions | `personal_deductions` | `Personal Deductions {year}.md` |
+| home_office | `home_office` | `Personal Deductions {year}.md` and intake |
+| estimated_taxes_and_retirement | `estimated_taxes`, `retirement` | `Estimated Taxes {year}.md` |
+| health_insurance | `health_insurance` | `Health Insurance {year}.md` |
 
-**Spawn all 6 subagents in parallel** using the Task tool with `subagent_type: "tax-package"`. Each subagent gets:
-- The dynamic prompt with all task-specific context
-- A description like "Package {section_name} section"
+Read `{INTAKE}` for filer info after preparing the manifest.
 
-Example Task call pattern (repeat for each subagent):
+### Step 3: Spawn Pending Subagents
+
+For each pending job, build a dynamic prompt from the manifest and the matching reference blocks:
+
+- Job name and tax year
+- All absolute source paths from `sources`. If an expected source is absent, include an empty section and flag the gap in `_cpa_items`.
+- All absolute output paths from `outputs`. The subagent must write each section to its listed path.
+- Filer basics from intake. For home_office, pass the full intake.
+- The matching schemas and type-specific instructions
+
+Spawn the pending jobs together with the Task tool and `subagent_type: "tax-package"`.
+
+### Step 4: Record Completed Jobs
+
+After each successful job, pass its `attempt` path to the resume script. This checks the source inputs again and publishes the full set of section outputs. Record every successful job, even if another job fails.
+
+```bash
+python3 .claude/skills/cpa-tax-prep/scripts/package_sections.py \
+  --writeup-dir "{WRITEUP_DIR}" --year {year} record "{attempt}"
 ```
-Task(
-  description: "Package income section",
-  subagent_type: "tax-package",
-  prompt: <dynamic context only — source file, section schema, type instructions, intake context>
-)
+
+If any generation or record step fails, run `prepare --job {job_name}` for that job and use any new pending attempt paths. Read intake again before spawning a retry.
+
+Before merging, run:
+
+```bash
+python3 .claude/skills/cpa-tax-prep/scripts/package_sections.py \
+  --writeup-dir "{WRITEUP_DIR}" --year {year} verify
 ```
 
-**Important**: Launch all 6 Task calls in a single message so they run in parallel.
-
-### Step 4: Verify Section JSONs
-
-After all subagents complete, verify each of the 7 expected section files:
-
-1. Check all 7 files exist in `{SECTIONS_DIR}/`: `income.json`, `business_expenses.json`, `personal_deductions.json`, `home_office.json`, `estimated_taxes.json`, `retirement.json`, `health_insurance.json`
-2. Read each file and verify it's valid JSON with the correct top-level key
-3. Check that currency values are numbers, not strings
-
-If any file is missing or invalid, retry that specific subagent (re-spawn just the failed one). After retry, verify again.
+If verification reports pending jobs, return to Step 2. Merge only after verification succeeds.
 
 ### Step 5: Merge into Monolithic JSON
 
@@ -152,7 +149,7 @@ This checks:
 - Totals from SUM formulas match expected sums
 - All 8 tabs exist
 
-If validation fails, review the error details. Fix the JSON (either edit it directly or re-run the failing subagent + merge) and re-run steps 6–7.
+If validation fails, review the error details. Fix the JSON (either edit the merged JSON directly or repeat Steps 2–5 after correcting the source inputs) and re-run steps 6–7.
 
 ### Step 8: Build the Summary
 
