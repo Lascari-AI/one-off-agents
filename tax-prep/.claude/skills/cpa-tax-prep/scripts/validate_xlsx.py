@@ -30,8 +30,16 @@ def approx_eq(expected, actual):
 
 
 def cell_val(ws, row, col):
-    """Get cell value, handling None."""
-    return ws.cell(row=row, column=col).value
+    """Read a cell value without creating a cell at a blank coordinate."""
+    cell = ws._cells.get((row, col))
+    return cell.value if cell is not None else None
+
+
+def populated_rows(ws, col):
+    """Return rows with values in a column, in worksheet order."""
+    # openpyxl's cell() and iter_rows() materialize holes in a sparse sheet.
+    return sorted(row for (row, column), cell in ws._cells.items()
+                  if column == col and cell.value is not None)
 
 
 def validate_income(wb, data, errors):
@@ -79,23 +87,30 @@ def validate_income(wb, data, errors):
         })
     checks += 1
 
-    interest_header = None
-    source_header = ws.max_row + 1
-    first_section_row = layout.FIRST_DATA_ROW + len(monthly) + 1
-    for r in range(first_section_row, ws.max_row + 1):
-        # An income source can have the same name as a section heading.
-        if cell_val(ws, r, 2) is not None:
-            continue
-        label = cell_val(ws, r, 1)
-        if label == layout.INTEREST_INCOME_LABEL:
-            interest_header = r
-        elif label == layout.INCOME_BY_SOURCE_LABEL:
-            source_header = r
-            break
+    interest = data["income"].get("interest", [])
+    by_source = data["income"].get("by_source", [])
+    interest_rows = []
+    source_rows = []
+    if interest or by_source:
+        interest_header = None
+        source_header = ws.max_row + 1
+        first_section_row = layout.FIRST_DATA_ROW + len(monthly) + 1
+        section_rows = [r for r in populated_rows(ws, 1) if r >= first_section_row]
+        for r in section_rows:
+            # An income source can have the same name as a section heading.
+            if cell_val(ws, r, 2) is not None:
+                continue
+            label = cell_val(ws, r, 1)
+            if label == layout.INTEREST_INCOME_LABEL:
+                interest_header = r
+            elif label == layout.INCOME_BY_SOURCE_LABEL:
+                source_header = r
+                break
+        if interest_header is not None:
+            interest_rows = [r for r in section_rows if interest_header < r < source_header]
+        source_rows = [r for r in section_rows if r >= source_header + 2]
 
     # Check interest
-    interest_rows = range(interest_header + 1, source_header) if interest_header else range(0)
-    interest = data["income"].get("interest", [])
     for i, item in enumerate(interest):
         found = False
         for r in interest_rows:
@@ -118,8 +133,6 @@ def validate_income(wb, data, errors):
         checks += 1
 
     # Check by_source, below the heading and column headers.
-    source_rows = range(source_header + 2, ws.max_row + 1)
-    by_source = data["income"].get("by_source", [])
     for i, item in enumerate(by_source):
         found = False
         for r in source_rows:
@@ -174,7 +187,8 @@ def validate_expenses(wb, data, errors):
 
     # Find where one-time section starts by looking for its heading
     onetime_data_start = None
-    for r in range(1, ws.max_row + 1):
+    label_rows = populated_rows(ws, 1)
+    for r in label_rows:
         if cell_val(ws, r, 1) == layout.ONE_TIME_EXPENSES_LABEL:
             onetime_data_start = r + layout.ONE_TIME_EXPENSES_DATA_OFFSET  # skip header row
             break
@@ -204,10 +218,11 @@ def validate_expenses(wb, data, errors):
 
     # Validate excluded items — match by payee AND amount to handle duplicate payees
     excluded = expenses.get("excluded", [])
+    payee_rows = populated_rows(ws, 2) if excluded else []
     matched_rows = set()
     for i, item in enumerate(excluded):
         found = False
-        for r in range(1, ws.max_row + 1):
+        for r in payee_rows:
             if r in matched_rows:
                 continue
             if cell_val(ws, r, 2) == item["payee"]:
@@ -218,7 +233,7 @@ def validate_expenses(wb, data, errors):
                     break
         if not found:
             # Try looser match — just find the payee
-            for r in range(1, ws.max_row + 1):
+            for r in payee_rows:
                 if r in matched_rows:
                     continue
                 if cell_val(ws, r, 2) == item["payee"]:
@@ -245,7 +260,7 @@ def validate_expenses(wb, data, errors):
     expected_grand = expected_recurring + expected_onetime
 
     # Find grand total row
-    for r in range(1, ws.max_row + 1):
+    for r in label_rows:
         v = cell_val(ws, r, 1)
         if v and layout.GRAND_TOTAL_MARKER in str(v):
             actual_grand = cell_val(ws, r, 4)
@@ -326,12 +341,13 @@ def validate_home_office(wb, data, errors):
     checks = 0
     ws = wb["Home Office"]
     locations = data["home_office"].get("locations", [])
+    label_rows = populated_rows(ws, 1)
 
     for i, loc in enumerate(locations):
         location_marker = layout.LOCATION_MARKER.format(i + 1)
         # Find the location header row
         found = False
-        for r in range(1, ws.max_row + 1):
+        for r in label_rows:
             v = cell_val(ws, r, 1)
             if v and location_marker in str(v):
                 found = True
@@ -392,7 +408,7 @@ def validate_home_office(wb, data, errors):
     # Check total — formula cells may be None before recalc, so also check
     # against the formula-bearing workbook
     expected_total = sum(l["subtotal"] for l in locations)
-    for r in range(1, ws.max_row + 1):
+    for r in label_rows:
         v = cell_val(ws, r, 1)
         if v and layout.HOME_OFFICE_TOTAL_MARKER in str(v):
             actual = cell_val(ws, r, 2)
@@ -427,11 +443,12 @@ def validate_estimated_taxes(wb, data, errors):
                 "expected": item["authority"], "actual": actual_auth
             })
         actual_quarter = cell_val(ws, r, 2)
-        if actual_quarter != item["quarter"]:
+        expected_quarter = item.get("quarter", "Required in source JSON")
+        if "quarter" not in item or actual_quarter != expected_quarter:
             errors.append({
                 "tab": "Estimated Taxes", "cell": f"B{r}",
                 "field": f"payments[{i}].quarter",
-                "expected": item["quarter"], "actual": actual_quarter
+                "expected": expected_quarter, "actual": actual_quarter
             })
         checks += 1
 
@@ -446,12 +463,14 @@ def validate_estimated_taxes(wb, data, errors):
 
     # Validate prior-year payments — match by date AND amount to handle same-date entries
     prior = est.get("prior_year_payments", [])
-    prior_rows = range(0)
+    prior_rows = []
     if prior:
-        for r in range(layout.FIRST_DATA_ROW + len(payments), ws.max_row):
-            if (cell_val(ws, r, 1) == layout.PRIOR_YEAR_PAYMENTS_LABEL
+        first_prior_heading_row = layout.FIRST_DATA_ROW + len(payments)
+        for r in populated_rows(ws, 1):
+            if (r >= first_prior_heading_row
+                    and cell_val(ws, r, 1) == layout.PRIOR_YEAR_PAYMENTS_LABEL
                     and cell_val(ws, r + 1, 3) == layout.TAX_DATE_PAID_HEADER):
-                prior_rows = range(r + 2, ws.max_row + 1)
+                prior_rows = [row for row in populated_rows(ws, 3) if row >= r + 2]
                 break
     prior_matched_rows = set()
     for i, item in enumerate(prior):
@@ -571,9 +590,10 @@ def validate_retirement(wb, data, errors):
 
     # Validate notes exist
     notes = retirement.get("notes", [])
+    note_rows = populated_rows(ws, 1) if notes else []
     for i, note in enumerate(notes):
         found = False
-        for r in range(1, ws.max_row + 1):
+        for r in note_rows:
             v = cell_val(ws, r, 1)
             if v == note:
                 found = True
@@ -643,7 +663,8 @@ def main(json_path, xlsx_path):
         "errors": errors,
     }
 
-    print(json.dumps(result, indent=2))
+    # Excel date and time cells can contain Python objects outside the JSON types.
+    print(json.dumps(result, indent=2, default=str))
     return 0 if not errors else 1
 
 
