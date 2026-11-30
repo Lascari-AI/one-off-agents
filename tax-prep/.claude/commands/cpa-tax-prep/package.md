@@ -63,7 +63,7 @@ The script returns `reused` job names and a `pending` manifest. A job is reusabl
 | estimated_taxes_and_retirement | `estimated_taxes`, `retirement` | `Estimated Taxes {year}.md` |
 | health_insurance | `health_insurance` | `Health Insurance {year}.md` |
 
-Read `{INTAKE}` for filer info after preparing the manifest.
+Read filer info for each pending job from its manifest `intake` path. Use only the input copies listed for that attempt.
 
 ### Step 3: Spawn Pending Subagents
 
@@ -86,7 +86,7 @@ python3 .claude/skills/cpa-tax-prep/scripts/package_sections.py \
   --writeup-dir "{WRITEUP_DIR}" --year {year} record "{attempt}"
 ```
 
-If any generation or record step fails, run `prepare --job {job_name}` for that job and use any new pending attempt paths. Read intake again before spawning a retry.
+If any generation or record step fails, run `prepare --job {job_name}` for that job and use any new pending attempt paths. Read the new attempt’s intake copy before spawning a retry.
 
 Before merging, run:
 

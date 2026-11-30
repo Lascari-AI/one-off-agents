@@ -100,6 +100,18 @@ def test_package_resume_updates_changed_sources_and_reuses_completed_jobs(run, t
     # A correction during generation makes that attempt unsafe to publish.
     income.write_text("1600\n")
     job = cache("prepare")["pending"]["income"]
+    income.write_text("1650\n")
+    generate(job)
+    income.write_text("1600\n")
+    cache("record", job["attempt"])
+    merge_income(1600)
+
+    income.write_text("1650\n")
+    job = cache("prepare")["pending"]["income"]
+    invalid = Path(job["outputs"]["income.json"])
+    invalid.write_text('{"income": {"monthly": "not a row list"}}')
+    cache("record", job["attempt"], success=False)
+    cache("verify", success=False)
     generate(job)
     income.write_text("1700\n")
     cache("record", job["attempt"], success=False)

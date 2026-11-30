@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -26,7 +27,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def job_inputs(writeup, year, job):
+def job_inputs(writeup, year, job, snapshot=None):
     pattern, _ = JOBS[job]
     intake = writeup / "intake.md"
     sources = sorted(path for path in (writeup / "final").glob(pattern.format(year=year)) if path.is_file())
@@ -34,8 +35,47 @@ def job_inputs(writeup, year, job):
         sources.append(intake)
 
     # Every worker sees intake context, even if only home_office reads the file.
-    inputs = {str(path.relative_to(writeup)): digest(path) for path in set(sources) | {intake}}
+    inputs = {}
+    for path in set(sources) | {intake}:
+        relative = path.relative_to(writeup)
+        content = path.read_bytes()
+        inputs[str(relative)] = hashlib.sha256(content).hexdigest()
+        if snapshot is not None:
+            target = snapshot / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+    if snapshot is not None:
+        sources = [snapshot / path.relative_to(writeup) for path in sources]
     return sources, {"year": year, "files": inputs}
+
+
+# Required row fields read by the workbook builder. Missing collections are empty.
+ROW_FIELDS = {
+    "income": {"monthly": "month amount", "interest": "source amount", "by_source": "source annual_total"},
+    "business_expenses": {
+        "recurring": "vendor monthly_amount months_charged annual_total category",
+        "one_time": "date vendor amount category", "excluded": "date payee amount",
+    },
+    "personal_deductions": {None: "type vendor annual_total"},
+    "home_office": {"locations": "description months office_sqft home_sqft office_pct monthly_rent monthly_deduction months_count subtotal"},
+    "estimated_taxes": {"payments": "authority quarter date_paid amount", "prior_year_payments": "authority date_paid amount"},
+    "health_insurance": {None: "provider monthly_premium start_month end_month months annual_total"},
+    "retirement": {"contributions": "account_type institution amount date tax_year"},
+}
+
+
+def valid_rows(key, data):
+    for group, fields in ROW_FIELDS[key].items():
+        rows = data if group is None else data.get(group, [])
+        if not isinstance(rows, list):
+            return False
+        for row in rows:
+            if not isinstance(row, dict) or not all(field in row for field in fields.split()):
+                return False
+            for field in ("annual_total", "amount", "subtotal"):
+                if field in row and type(row[field]) not in (float, int):
+                    return False
+    return True
 
 
 def valid_output_hashes(directory, job):
@@ -46,6 +86,7 @@ def valid_output_hashes(directory, job):
         expected_type = list if key in {"personal_deductions", "health_insurance"} else dict
         notes = section.get("_cpa_items", [])
         if (not isinstance(section.get(key), expected_type)
+                or not valid_rows(key, section[key])
                 or not isinstance(notes, list)
                 or not all(isinstance(note, str) for note in notes)
                 or validate_currency_values(section[key])):
@@ -74,11 +115,13 @@ def plan(writeup, year, sections, jobs, *, prepare):
         pending[job] = {}
         if prepare:
             attempt = Path(tempfile.mkdtemp(prefix=".package-", dir=sections))
+            sources, inputs = job_inputs(writeup, year, job, attempt / "snapshot")
             (attempt / "inputs.json").write_text(
                 json.dumps({"job": job, "inputs": inputs}), encoding="utf-8"
             )
             pending[job] = {
                 "attempt": str(attempt),
+                "intake": str(attempt / "snapshot" / "intake.md"),
                 "sources": [str(path) for path in sources],
                 "outputs": {
                     EXPECTED_SECTIONS[key]: str(attempt / EXPECTED_SECTIONS[key])
@@ -97,7 +140,8 @@ def record_job(writeup, year, sections, attempt):
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
     job = snapshot["job"]
     _, inputs = job_inputs(writeup, year, job)
-    if snapshot["inputs"] != inputs:
+    _, worker_inputs = job_inputs(attempt / "snapshot", year, job)
+    if snapshot["inputs"] != inputs or worker_inputs != inputs:
         raise ValueError(f"{job}: source inputs changed during generation")
 
     outputs = valid_output_hashes(attempt, job)
@@ -106,6 +150,7 @@ def record_job(writeup, year, sections, attempt):
     for filename in outputs:
         (attempt / filename).replace(sections / filename)
     record_path.replace(sections / f".{job}.json")
+    shutil.rmtree(attempt / "snapshot")
     snapshot_path.unlink()
     attempt.rmdir()
 
