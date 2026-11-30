@@ -452,8 +452,6 @@ def build_estimated_taxes_tab(wb, data):
     # Subtotals per authority
     r += 1  # blank row
     subtotal_cells = {}
-    federal_total_row = None
-    state_total_row = None
 
     for auth, items in authorities.items():
         ws.cell(row=r, column=1, value=f"{auth} Total").font = BOLD
@@ -470,19 +468,16 @@ def build_estimated_taxes_tab(wb, data):
             c.font = BOLD
         total_fill_row(ws, r, 5)
         subtotal_cells[auth] = f"D{r}"
-
-        if auth == "IRS":
-            federal_total_row = r
-        else:
-            state_total_row = r
         r += 1
 
+    state_total_cells = [ref for auth, ref in subtotal_cells.items() if auth != "IRS"]
+
     # If no state payments, add a zero line
-    if state_total_row is None:
+    if not state_total_cells:
         ws.cell(row=r, column=1, value="State Total").font = BOLD
         currency_cell(ws, r, 4, 0.00)
         ws.cell(row=r, column=5, value="No state income tax")
-        state_total_row = r
+        state_total_cells.append(f"D{r}")
         r += 1
 
     # Grand total
@@ -523,8 +518,8 @@ def build_estimated_taxes_tab(wb, data):
             ws.cell(row=pr, column=5, value=item.get("notes", ""))
 
     return {
-        "federal_total_cell": f"D{federal_total_row}" if federal_total_row else None,
-        "state_total_cell": f"D{state_total_row}" if state_total_row else None,
+        "federal_total_cell": subtotal_cells.get("IRS"),
+        "state_total_cells": state_total_cells,
     }
 
 
@@ -656,10 +651,12 @@ def wire_summary_formulas(wb, summary_info, income_info, expenses_info,
             cell.value = f"='Home Office'!{home_office_info['total_cell']}"
         elif label == "Health Insurance" and health_info.get("total_cell"):
             cell.value = f"='Health Insurance'!{health_info['total_cell']}"
-        elif label == "Est. Taxes (Federal)" and est_taxes_info.get("federal_total_cell"):
-            cell.value = f"='Estimated Taxes'!{est_taxes_info['federal_total_cell']}"
-        elif label == "Est. Taxes (State)" and est_taxes_info.get("state_total_cell"):
-            cell.value = f"='Estimated Taxes'!{est_taxes_info['state_total_cell']}"
+        elif label == "Est. Taxes (Federal)":
+            federal_total_cell = est_taxes_info["federal_total_cell"]
+            cell.value = f"='Estimated Taxes'!{federal_total_cell}" if federal_total_cell else 0
+        elif label == "Est. Taxes (State)":
+            state_refs = [f"'Estimated Taxes'!{ref}" for ref in est_taxes_info["state_total_cells"]]
+            cell.value = "=" + "+".join(state_refs)
         elif label == "Retirement" and retirement_info.get("total_cell"):
             cell.value = f"='Retirement'!{retirement_info['total_cell']}"
         elif label == "Retirement":
