@@ -4,8 +4,8 @@ They pin what merge_sections.py, build_xlsx.py, validate_xlsx.py and
 init-session.py do today, at their command-line boundary.
 
 LibreOffice: build_xlsx.py calls recalc.py, which runs `soffice`. A real
-LibreOffice would rewrite the workbook. The tests put a stub `soffice` that
-exits 1 first on PATH, so the build never depends on what this machine has.
+LibreOffice would rewrite the workbook. The tests put a failing `soffice`
+and a Linux `timeout` stub first on PATH.
 test_recalc_without_libreoffice pins what happens with no soffice at all.
 """
 
@@ -30,12 +30,15 @@ def load_fixture(name):
 
 
 def stub_soffice(tmp_path):
-    """A fake soffice that always fails, so recalc.py never recalculates."""
+    """Stub soffice and the Linux wrapper that invokes it."""
     bindir = tmp_path / "stub-bin"
     bindir.mkdir(exist_ok=True)
     stub = bindir / "soffice"
     stub.write_text("#!/bin/sh\nexit 1\n")
     stub.chmod(0o755)
+    timeout_stub = bindir / "timeout"
+    timeout_stub.write_text('#!/bin/sh\nshift\nexec "$@"\n')
+    timeout_stub.chmod(0o755)
     return bindir
 
 
@@ -84,7 +87,6 @@ def single_case(tmp_path):
     """One location, IRS-only payments, no retirement contributions."""
     data = load_fixture("tax_single.json")
     (tmp_path / "single.json").write_text(json.dumps(data), encoding="utf-8")
-    return data
 
 
 @pytest.fixture
