@@ -5,21 +5,7 @@ save identity lines as `- **Personal Emails**: ...`. parse_intake must read
 emails and domains from that exact format.
 """
 
-import importlib.util
-from pathlib import Path
-
-SCRIPT = (
-    Path(__file__).resolve().parent.parent
-    / "password-organizer/.claude/skills/pw-organize/scripts/apply_rules.py"
-)
-
-
-def _load_apply_rules():
-    spec = importlib.util.spec_from_file_location("apply_rules_sm_s1_1", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
+from conftest import load_apply_rules
 
 INTAKE = """# Intake
 
@@ -53,7 +39,7 @@ def test_bold_documented_intake_format_yields_email_and_domain_maps(tmp_path):
     intake = tmp_path / "intake.md"
     intake.write_text(INTAKE)
 
-    data = _load_apply_rules().parse_intake(intake)
+    data = load_apply_rules().parse_intake(intake)
 
     assert data["email_to_vault"] == {
         "me@gmail.com": "personal",

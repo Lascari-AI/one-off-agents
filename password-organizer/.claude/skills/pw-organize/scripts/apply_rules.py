@@ -28,6 +28,15 @@ def parse_intake_values(section: str, label: str, marker: str) -> list[str]:
     ]
 
 
+def completed_section(content: str, heading: str) -> str:
+    """Return the body of a completed intake section, or an empty string."""
+    match = re.search(
+        rf"## {heading}\n<!-- STATUS: complete -->\n(.*?)(?=\n## |\Z)",
+        content, re.DOTALL
+    )
+    return match.group(1) if match else ""
+
+
 def parse_intake(intake_path: Path) -> dict:
     """Parse intake.md to extract rules data."""
     content = intake_path.read_text()
@@ -43,94 +52,46 @@ def parse_intake(intake_path: Path) -> dict:
         "domain_to_vault": {},
     }
 
-    # Parse vault categories table
-    vault_section = re.search(
-        r"## Vault Categories\n<!-- STATUS: complete -->\n(.*?)(?=\n## |\Z)",
-        content, re.DOTALL
-    )
-    if vault_section:
-        for line in vault_section.group(1).splitlines():
-            match = re.search(r"\|\s*([^\s|]+)\s*\|([^|]+)\|([^|]*)\|", line)
-            if not match:
-                continue
-            key = match.group(1)
-            if key == "Key" or key.startswith("-"):
-                continue
-            data["vault_categories"].append({
-                "key": key,
-                "display_name": match.group(2).strip(),
-                "description": match.group(3).strip(),
-            })
+    for line in completed_section(content, "Vault Categories").splitlines():
+        match = re.search(r"\|\s*([^\s|]+)\s*\|([^|]+)\|([^|]*)\|", line)
+        if not match:
+            continue
+        key = match.group(1)
+        if key == "Key" or key.startswith("-"):
+            continue
+        data["vault_categories"].append({
+            "key": key,
+            "display_name": match.group(2).strip(),
+            "description": match.group(3).strip(),
+        })
 
-    # Parse identity section for emails and domains
-    identity_section = re.search(
-        r"## Identity\n<!-- STATUS: complete -->\n(.*?)(?=\n## |\Z)",
-        content, re.DOTALL
-    )
-    if identity_section:
-        section = identity_section.group(1)
-        data["personal_emails"] = parse_intake_values(section, r"[Pp]ersonal [Ee]mails?", "@")
-        data["business_emails"] = parse_intake_values(section, r"[Bb]usiness [Ee]mails?", "@")
-        data["business_domains"] = parse_intake_values(section, r"[Bb]usiness [Dd]omains?", ".")
+    section = completed_section(content, "Identity")
+    data["personal_emails"] = parse_intake_values(section, r"[Pp]ersonal [Ee]mails?", "@")
+    data["business_emails"] = parse_intake_values(section, r"[Bb]usiness [Ee]mails?", "@")
+    data["business_domains"] = parse_intake_values(section, r"[Bb]usiness [Dd]omains?", ".")
 
-    # Parse past clients section
-    clients_section = re.search(
-        r"## Past Clients\n<!-- STATUS: complete -->\n(.*?)(?=\n## |\Z)",
-        content, re.DOTALL
-    )
-    if clients_section:
-        section = clients_section.group(1)
-        data["client_emails"] = parse_intake_values(section, r"[Cc]lient [Ee]mails?", "@")
-        data["client_domains"] = parse_intake_values(section, r"[Cc]lient [Dd]omains?", ".")
+    section = completed_section(content, "Past Clients")
+    data["client_emails"] = parse_intake_values(section, r"[Cc]lient [Ee]mails?", "@")
+    data["client_domains"] = parse_intake_values(section, r"[Cc]lient [Dd]omains?", ".")
 
-    # Parse user-defined rules section
-    rules_section = re.search(
-        r"## Categorization Rules\n<!-- STATUS: complete -->\n(.*?)(?=\n## |\Z)",
-        content, re.DOTALL
-    )
-    if rules_section:
-        for match in re.finditer(r"[-*]\s+(.+?)→\s*(\S+)", rules_section.group(1)):
-            data["user_rules"].append({
-                "pattern": match.group(1).strip().lower(),
-                "vault": match.group(2).strip(),
-            })
+    for match in re.finditer(r"[-*]\s+(.+?)→\s*(\S+)", completed_section(content, "Categorization Rules")):
+        data["user_rules"].append({
+            "pattern": match.group(1).strip().lower(),
+            "vault": match.group(2).strip(),
+        })
 
-    # Build email→vault mapping
-    # Determine vault keys for personal/business/clients by finding
-    # vault categories that match those concepts
-    vault_keys = {vc["key"]: vc for vc in data["vault_categories"]}
-
-    for email in data["personal_emails"]:
-        # Find a vault key that matches "personal"
-        for key in vault_keys:
-            if "personal" in key.lower():
-                data["email_to_vault"][email] = key
-                break
-
-    for email in data["business_emails"]:
-        for key in vault_keys:
-            if "business" in key.lower():
-                data["email_to_vault"][email] = key
-                break
-
-    for email in data["client_emails"]:
-        for key in vault_keys:
-            if "client" in key.lower():
-                data["email_to_vault"][email] = key
-                break
-
-    # Build domain→vault mapping
-    for domain in data["business_domains"]:
-        for key in vault_keys:
-            if "business" in key.lower():
-                data["domain_to_vault"][domain] = key
-                break
-
-    for domain in data["client_domains"]:
-        for key in vault_keys:
-            if "client" in key.lower():
-                data["domain_to_vault"][domain] = key
-                break
+    # Each kind goes to the first vault whose key contains its name. Order matters:
+    # a later kind wins a shared address, and match_domain() returns the first hit.
+    for kind, values, mapping in (
+        ("personal", data["personal_emails"], data["email_to_vault"]),
+        ("business", data["business_emails"], data["email_to_vault"]),
+        ("client", data["client_emails"], data["email_to_vault"]),
+        ("business", data["business_domains"], data["domain_to_vault"]),
+        ("client", data["client_domains"], data["domain_to_vault"]),
+    ):
+        vault = next((vc["key"] for vc in data["vault_categories"] if kind in vc["key"].lower()), None)
+        if vault:
+            mapping.update(dict.fromkeys(values, vault))
 
     return data
 
