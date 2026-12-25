@@ -260,6 +260,7 @@ Make all edits in this order. For each file, read it first, then apply the edit.
     - Write the new `validate_{snake}(wb, data, errors)` function — insert it before `validate_tab_existence()`
     - Add `"{Title}"` to the `expected_tabs` list in `validate_tab_existence()`
     - Add dispatch block in `main()`: `if "{Title}" in wb.sheetnames: total_checks += validate_{snake}(wb, data, errors)`
+    - If the section has a Summary total: add its label and expected sum to `totals` in `validate_summary()`, in the order of `totals_labels`
 
 11. **`init-session.py`** (if adding source documents subfolder):
     - Add `"{subfolder-name}"` to the `subdirs` list
