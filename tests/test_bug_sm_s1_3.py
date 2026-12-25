@@ -6,14 +6,8 @@ as ambiguous". Drive apply_rules.py through its CLI and read rules_result.json.
 """
 
 import json
-import subprocess
-import sys
-from pathlib import Path
 
-SCRIPT = (
-    Path(__file__).resolve().parent.parent
-    / "password-organizer/.claude/skills/pw-organize/scripts/apply_rules.py"
-)
+from conftest import PW_SCRIPTS, run_script
 
 # Plain identity format and a spaced separator row, so the base parser reads it.
 INTAKE = """# Intake
@@ -58,11 +52,8 @@ def test_personal_email_on_business_domain_is_flagged_ambiguous(tmp_path):
     entries.write_text(json.dumps(ENTRIES))
     output = tmp_path / "rules_result.json"
 
-    proc = subprocess.run(
-        [sys.executable, "-B", str(SCRIPT), "--entries", str(entries),
-         "--intake", str(intake), "--output", str(output)],
-        capture_output=True, text=True, cwd=tmp_path,
-    )
+    proc = run_script(PW_SCRIPTS / "apply_rules.py", "--entries", entries,
+                      "--intake", intake, "--output", output, cwd=tmp_path)
     assert proc.returncode == 0, proc.stderr
 
     entry = json.loads(output.read_text())["entries"][0]

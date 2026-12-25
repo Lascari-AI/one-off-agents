@@ -11,12 +11,11 @@ test_recalc_without_libreoffice pins what happens with no soffice at all.
 
 import json
 import re
-from pathlib import Path
 
 import openpyxl
 import pytest
 
-from conftest import (FIXTURES, TAX_ROOT, TAX_SCRIPTS, assert_snapshot,
+from conftest import (FIXTURES, SNAPSHOTS, TAX_ROOT, TAX_SCRIPTS, assert_snapshot,
                       copy_script_tree, run_script, tree)
 
 MERGE = TAX_SCRIPTS / "merge_sections.py"
@@ -157,7 +156,7 @@ def test_recalc_without_libreoffice(tmp_path, monkeypatch):
     assert "'soffice'" in out["recalc"]["error"]
     # The workbook is the same as with the stub: nothing recalculated it.
     assert workbook_snapshot(tmp_path / "pkg.xlsx") == json.loads(
-        (Path(__file__).parent / "snapshots" / "tax_single_workbook.json").read_text())
+        (SNAPSHOTS / "tax_single_workbook.json").read_text())
 
 
 # ── validate_xlsx.py ────────────────────────────────────────────────────────

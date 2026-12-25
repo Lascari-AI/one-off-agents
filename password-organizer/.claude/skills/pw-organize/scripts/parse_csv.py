@@ -26,11 +26,7 @@ def extract_domain(url: str) -> str:
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
     try:
-        parsed = urlparse(url)
-        domain = parsed.netloc or parsed.path.split("/")[0]
-        # Strip www. prefix
-        domain = re.sub(r"^www\.", "", domain.lower())
-        return domain
+        return re.sub(r"^www\.", "", urlparse(url).netloc.lower())
     except Exception:
         return ""
 

@@ -34,27 +34,13 @@ def main():
         root = get_project_root()
         session_dir = root / args.session
 
-        if not session_dir.exists():
-            session_dir.mkdir(parents=True)
-            print(f"Created: {session_dir}")
-
-        # Create source-files directory
         source_dir = session_dir / "source-files"
-        if not source_dir.exists():
-            source_dir.mkdir()
-            print(f"Created: {source_dir}")
-
-        # Create working directory
         working_dir = session_dir / "working"
-        if not working_dir.exists():
-            working_dir.mkdir()
-            print(f"Created: {working_dir}")
-
-        # Create output directory
         output_dir = session_dir / "output"
-        if not output_dir.exists():
-            output_dir.mkdir()
-            print(f"Created: {output_dir}")
+        for directory in (session_dir, source_dir, working_dir, output_dir):
+            if not directory.exists():
+                directory.mkdir(parents=True)
+                print(f"Created: {directory}")
 
         # Create intake.md inside working directory
         intake_path = working_dir / "intake.md"

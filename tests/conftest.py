@@ -5,6 +5,7 @@ with cwd and HOME inside a temp folder, so no test touches real user data.
 """
 
 import difflib
+import importlib.util
 import json
 import os
 import shutil
@@ -27,10 +28,10 @@ PW_SCRIPTS = PW_ROOT / ".claude" / "skills" / "pw-organize" / "scripts"
 UPDATE = os.environ.get("UPDATE_SNAPSHOTS") == "1"
 
 
-def run_script(path, *args, cwd, home=None, extra_path=None):
+def run_script(path, *args, cwd, extra_path=None):
     """Run one script with sys.executable. Return the CompletedProcess."""
     cwd = Path(cwd)
-    home = Path(home) if home else cwd / "home"
+    home = cwd / "home"
     home.mkdir(parents=True, exist_ok=True)
     env = {
         "HOME": str(home),
@@ -55,6 +56,43 @@ def run(tmp_path):
     def _run(path, *args, **kw):
         return run_script(path, *args, cwd=tmp_path, **kw)
     return _run
+
+
+def load_apply_rules():
+    """Import apply_rules.py by path, because its folder is not a package."""
+    spec = importlib.util.spec_from_file_location("apply_rules", PW_SCRIPTS / "apply_rules.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def minimal_tax_data(*, states, payments=(), personal_deductions=()):
+    """Smallest tax data that build_xlsx.py accepts, with one month of income."""
+    return {
+        "meta": {"year": 2025, "generated_at": "2026-02-25T14:30:00", "source_files": []},
+        "summary": {
+            "filer": {
+                "name": "Test Filer",
+                "business": "Test LLC",
+                "entity": "Single-member LLC",
+                "states": states,
+                "address": "1 Test St",
+            },
+            "cpa_questions": [],
+            "cpa_notes": [],
+        },
+        "income": {
+            "monthly": [{"month": "January", "amount": 1000.0, "sources": "Test"}],
+            "by_source": [],
+            "interest": [],
+        },
+        "business_expenses": {"recurring": [], "one_time": [], "excluded": []},
+        "personal_deductions": list(personal_deductions),
+        "home_office": {"locations": [], "notes": []},
+        "estimated_taxes": {"payments": list(payments), "prior_year_payments": [], "notes": []},
+        "health_insurance": [],
+        "retirement": {"contributions": [], "notes": []},
+    }
 
 
 def copy_script_tree(src_root, rel_files, dest_root):
